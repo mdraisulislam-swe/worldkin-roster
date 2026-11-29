@@ -1,0 +1,127 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router'
+import { useQueries, useQuery } from '@tanstack/react-query'
+import { Icon } from './Icon'
+import { CompensationBadge } from './cards'
+import { CoverImage } from './CoverImage'
+import { searchOpportunities, type OpportunityCard } from '../lib/platform'
+import { getShiftAvailability } from '../lib/api'
+import { MODE_LABELS } from '../lib/format'
+import { countryName } from '../lib/geo'
+import { opportunitySeats, seatAction, type ShiftSeats } from '../lib/seats'
+import { useNow } from '../lib/useNow'
+
+const dateFmt = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'short' })
+const timeFmt = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' })
+
+/**
+ * Homepage "Opportunities near you": published listings from verified organizations (search_opportunities),
+ * with seats from shift_availability. Nothing is hardcoded; the section is hidden when there are no listings.
+ */
+export function OpportunityCarousel() {
+  const now = useNow(60_000)
+  const list = useQuery({ queryKey: ['home', 'carousel'], queryFn: async () => (await searchOpportunities({ sort: 'soonest', pageSize: 8 })).rows })
+  const opps = list.data ?? []
+  const seats = useQueries({
+    queries: opps.map((o) => ({ queryKey: ['availability', o.id], queryFn: () => getShiftAvailability(o.id), staleTime: 60_000 })),
+  })
+  const track = useRef<HTMLUListElement>(null)
+  const [edge, setEdge] = useState({ start: true, end: true })
+  const sync = useCallback(() => {
+    const t = track.current; if (!t) return
+    setEdge({ start: t.scrollLeft <= 8, end: t.scrollLeft + t.clientWidth >= t.scrollWidth - 8 })
+  }, [])
+  useEffect(() => {
+    const t = track.current; if (!t) return
+    sync()
+    const ro = new ResizeObserver(sync); ro.observe(t)
+    return () => ro.disconnect()
+  }, [sync, opps.length])
+  const step = (dir: 1 | -1) => {
+    const t = track.current; if (!t) return
+    const card = t.querySelector('li')
+    const by = card ? card.getBoundingClientRect().width + 16 : t.clientWidth
+    t.scrollBy({ left: dir * by, behavior: 'smooth' })
+  }
+
+  if (list.isPending || list.isError || opps.length === 0) return null
+  return (
+    <section aria-labelledby="near-h" className="min-w-0">
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-brand-700">Featured</p>
+          <h2 id="near-h" className="mt-1 text-2xl font-semibold tracking-tight sm:text-[28px]">Opportunities near you</h2>
+          <p className="mt-1 text-sm text-ink-500">Open roles from verified organizations. Seats update as volunteers confirm.</p>
+        </div>
+        <Link to="/explore" className="whitespace-nowrap text-sm font-medium text-brand-700 underline underline-offset-4">View all</Link>
+      </div>
+      <div className="relative md:pr-16">
+        <ul ref={track} onScroll={sync} aria-label="Featured opportunities"
+          className="relative flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {opps.map((o, i) => (
+            <li key={o.id} className="w-full shrink-0 snap-start sm:w-[calc((100%-1rem)/2)] lg:w-[calc((100%-2rem)/3)] 2xl:w-[calc((100%-3rem)/4)]">
+              <OppCard o={o} shifts={(seats[i]?.data ?? null) as ShiftSeats[] | null} loading={!!seats[i]?.isPending} now={now} />
+            </li>
+          ))}
+        </ul>
+        <div className="pointer-events-none absolute inset-y-0 right-0 hidden w-14 flex-col items-center justify-center gap-2 md:flex">
+          {([[-1, 'Previous opportunities', 'rotate-180', edge.start], [1, 'Next opportunities', '', edge.end]] as const).map(([dir, label, rot, disabled]) => (
+            <button key={dir} type="button" aria-label={label} disabled={disabled} onClick={() => step(dir)}
+              className="pointer-events-auto grid h-11 w-11 place-items-center rounded-xl border border-neutral-100 bg-white text-ink-900 shadow-[0_2px_8px_rgba(20,26,34,0.10)] transition hover:border-brand-600 hover:text-brand-700 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-neutral-100 disabled:hover:text-ink-900">
+              <Icon name="chevron-right" size={20} className={rot} />
+            </button>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+function OppCard({ o, shifts, loading, now }: { o: OpportunityCard; shifts: ShiftSeats[] | null; loading: boolean; now: number }) {
+  const s = shifts ? opportunitySeats(shifts, now) : null
+  const where = o.mode === 'remote' ? 'Online' : [o.city, o.country_code ? countryName(o.country_code) : null].filter(Boolean).join(', ') || MODE_LABELS[o.mode]
+  const when = s?.next ? `${dateFmt.format(new Date(s.next.starts_at))} · ${timeFmt.format(new Date(s.next.starts_at))}` : o.next_shift_at ? dateFmt.format(new Date(o.next_shift_at)) : 'Dates to be announced'
+  const apply = o.selection_mode === 'application'
+  const to = `/opportunities/${o.id}`
+  const btn = 'inline-flex min-h-10 w-full items-center justify-center rounded-lg px-4 text-sm font-semibold'
+  const state = seatAction(s)
+  let action
+  if (state === 'full') action = <span className={`${btn} cursor-not-allowed bg-neutral-100 text-ink-500`} aria-disabled="true">Full · no seats left</span>
+  else if (state === 'waitlist') action = <Link to={to} className={`${btn} border border-brand-700 text-brand-700 hover:bg-brand-50`}>{apply ? 'Apply · waitlist only' : 'Join waitlist'}</Link>
+  else action = <Link to={to} className={`${btn} bg-brand-700 text-white hover:bg-brand-800`}>{apply ? 'Apply' : 'Open sign-up'}</Link>
+
+  return (
+    <article className="flex h-full flex-col overflow-hidden rounded-2xl border border-neutral-100 bg-white shadow-[0_1px_2px_rgba(20,26,34,0.04)]">
+      <div className="relative">
+        <CoverImage url={(o as { banner_url?: string | null }).banner_url} cause={o.cause} className="aspect-[16/9] h-auto" />
+        <span className="absolute right-3 top-3 rounded-full bg-white/95 px-2.5 py-0.5 text-xs font-semibold text-ink-900 shadow-sm">{MODE_LABELS[o.mode]}</span>
+      </div>
+      <div className="flex flex-1 flex-col gap-2 p-4">
+        <p className="flex min-w-0 items-center gap-1 text-[13px] text-ink-500">
+          <span className="truncate">{o.org_name}</span>
+          <span className="inline-flex shrink-0 text-brand-700" title="Verified by Worldkin"><Icon name="shield-check" size={14} /><span className="sr-only">Verified</span></span>
+        </p>
+        <h3 className="line-clamp-2 font-semibold leading-snug text-ink-900 sm:text-[17px]"><Link to={to} className="hover:text-brand-700 hover:underline">{o.title}</Link></h3>
+        {s?.next?.title && <p className="truncate text-[13px] text-ink-700"><span className="text-ink-500">Role:</span> {s.next.title}</p>}
+        <p className="flex items-center gap-1.5 text-[13px] text-ink-500"><Icon name="map-pin" size={14} /><span className="truncate">{where}</span></p>
+        <p className="flex items-center gap-1.5 text-[13px] text-ink-500"><Icon name="calendar" size={14} /><span className="truncate">{when}</span></p>
+        <div><CompensationBadge type={o.compensation_type} /></div>
+        <div className="mt-auto pt-2">
+          {loading ? <p className="h-9 animate-pulse rounded bg-neutral-100" aria-label="Loading seats" />
+            : s && s.shifts > 0 ? (
+              <>
+                <div className="h-2 overflow-hidden rounded-full bg-neutral-100" role="progressbar" aria-valuemin={0} aria-valuemax={s.capacity} aria-valuenow={s.confirmed} aria-label="Seats confirmed">
+                  <div className="h-full rounded-full bg-emerald-600" style={{ width: `${s.pct}%` }} />
+                </div>
+                <p className="mt-1.5 flex justify-between gap-2 text-xs text-ink-500">
+                  <span><strong className="text-ink-900">{s.confirmed}</strong> confirmed</span>
+                  <span className={s.full ? 'font-semibold text-amber-800' : ''}>{s.full ? (s.waitlistOpen ? 'Full · waitlist open' : 'Full') : `${s.left} seat${s.left === 1 ? '' : 's'} left`}</span>
+                </p>
+              </>
+            ) : <p className="text-xs text-ink-500">No upcoming shifts scheduled yet.</p>}
+          <div className="mt-3">{action}</div>
+        </div>
+      </div>
+    </article>
+  )
+}

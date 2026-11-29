@@ -3,15 +3,14 @@ import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { Icon } from '../components/Icon'
 import { useAuth } from '../auth/AuthProvider'
-import { CAUSE_LABELS } from '../lib/format'
+import { CAUSE_LABELS, MODE_LABELS } from '../lib/format'
 import { COUNTRY_OPTIONS } from '../lib/geo'
-import { getPlatformStats, listOrganizations, searchOpportunities } from '../lib/platform'
+import { ORG_TYPE_LABELS, getPlatformStats, listOrganizations, searchOpportunities, type OrgCard } from '../lib/platform'
 import { useNow } from '../lib/useNow'
-import { CardSkeletons, OpportunityCardView, OrgCardView } from '../components/cards'
+import { CardSkeletons, CompensationBadge, OpportunityCardView } from '../components/cards'
 import { EmptyState } from '../components/ui'
-import { eventTitle, getUpcomingEvents } from '../lib/events'
-
-const evDate = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+import { OpportunityCarousel } from '../components/OpportunityCarousel'
+import { eventTitle, getUpcomingEvents, type PublicEvent } from '../lib/events'
 
 export function HomePage() {
   const { session } = useAuth()
@@ -94,40 +93,36 @@ export function HomePage() {
         </div>
       </section>
 
-      {events.data && events.data.length > 0 && (
-        <section aria-labelledby="events-h">
+      <OpportunityCarousel />
+
+      {/* Upcoming events (left) and verified organizations (right) — reference layout. Real data only. */}
+      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)] lg:gap-8">
+        <section aria-labelledby="events-h" className="min-w-0">
           <div className="mb-4 flex items-end justify-between gap-3">
-            <h2 id="events-h" className="text-2xl font-semibold tracking-tight">Upcoming events</h2>
-            <Link to="/events" className="text-sm text-brand-700 underline">All events</Link>
+            <h2 id="events-h" className="text-2xl font-semibold tracking-tight sm:text-[28px]">Upcoming events</h2>
+            <Link to="/events" className="text-sm font-medium text-brand-700 underline underline-offset-4">All events</Link>
           </div>
-          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {events.data.map((e) => (
-              <li key={e.id}>
-                <Link to={`/events/${e.id}`} className="flex h-full flex-col rounded-lg border border-black/10 bg-white p-4 shadow-sm hover:border-brand-600">
-                  <span className="text-xs font-semibold uppercase tracking-wide text-brand-700">{evDate.format(new Date(e.starts_at))}</span>
-                  <span className="mt-1 font-semibold text-ink-900">{eventTitle(e)}</span>
-                  <span className="mt-auto pt-2 text-sm text-ink-500">{e.opportunities?.organizations?.name}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+          {events.isPending ? <CardSkeletons count={2} /> : events.isError ? <EmptyState title="Events could not be loaded" /> : events.data.length === 0 ? (
+            <EmptyState title="No events in the next 30 days" />
+          ) : (
+            <ul className="flex flex-col gap-3">{events.data.map((e) => <HomeEventRow key={e.id} e={e} now={now} />)}</ul>
+          )}
         </section>
-      )}
+        <section aria-labelledby="orgs-h" className="min-w-0">
+          <div className="mb-4 flex flex-wrap items-end justify-between gap-x-3 gap-y-1">
+            <h2 id="orgs-h" className="text-2xl font-semibold tracking-tight sm:text-[28px]">Verified organizations</h2>
+            <Link to="/organizations" className="whitespace-nowrap text-sm font-medium text-brand-700 underline underline-offset-4 lg:hidden">All organizations</Link>
+          </div>
+          {orgs.isPending ? <CardSkeletons count={2} /> : orgs.isError ? <EmptyState title="Organizations could not be loaded" /> : orgs.data.rows.length === 0 ? (
+            <EmptyState title="No verified organizations yet" />
+          ) : (
+            <ul className="grid gap-3 md:grid-cols-2 lg:grid-cols-1">{orgs.data.rows.slice(0, 3).map((o) => <li key={o.id}><HomeOrgCard o={o} /></li>)}</ul>
+          )}
+        </section>
+      </div>
 
       <Listing id="closing" title="Closing soon" more="/explore?sort=closing" q={closing} now={now} empty="Nothing closing soon." />
       <Listing id="recent" title="Recently published" more="/explore?sort=newest" q={recent} now={now} empty="No opportunities published yet." />
-
-      <section aria-labelledby="orgs-h">
-        <div className="mb-4 flex items-end justify-between gap-3">
-          <h2 id="orgs-h" className="text-2xl font-semibold tracking-tight">Verified organizations</h2>
-          <Link to="/organizations" className="text-sm text-brand-700 underline">All organizations</Link>
-        </div>
-        {orgs.isPending ? <CardSkeletons /> : orgs.isError ? <EmptyState title="Organizations could not be loaded" /> : orgs.data.rows.length === 0 ? (
-          <EmptyState title="No verified organizations yet" />
-        ) : (
-          <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">{orgs.data.rows.map((o) => <li key={o.id}><OrgCardView o={o} /></li>)}</ul>
-        )}
-      </section>
 
       <section aria-labelledby="browse-h">
         <h2 id="browse-h" className="text-2xl font-semibold tracking-tight">Browse by cause</h2>
@@ -141,28 +136,31 @@ export function HomePage() {
         </ul>
       </section>
 
-      <section aria-labelledby="how-h" className="grid gap-8 rounded-xl border border-black/10 bg-white p-6 shadow-sm sm:p-8 lg:grid-cols-2">
-        <div>
-          <h2 id="how-h" className="text-2xl font-semibold tracking-tight">From first search to verified experience</h2>
-          <p className="mt-2 text-ink-700">One profile for volunteering, stipend-based and paid roles. Every hour on your record is confirmed by the organization — never self-reported.</p>
-          <ol className="mt-4 flex flex-col gap-3">
-            {VOLUNTEER_STEPS.map((s, i) => (
-              <li key={s.title} className="flex gap-3">
-                <span aria-hidden className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-700 text-sm font-semibold text-white">{i + 1}</span>
-                <span><strong>{s.title}.</strong> <span className="text-ink-700">{s.text}</span></span>
-              </li>
-            ))}
-          </ol>
+      {/* Two concept cards (prototype A01). No payments and no alerts are implemented — both buttons go to existing pages. */}
+      <section aria-label="Support and emergency (concepts)" className="grid gap-5 md:grid-cols-2 md:gap-6">
+        <div className="flex flex-col gap-3 rounded-2xl border border-[#f1d9c7] bg-[#fbeee4] p-6 text-ink-900 sm:p-7">
+          <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-white/70 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-terracotta-700">
+            <span aria-hidden>✳</span>Concept · No payments in this release
+          </span>
+          <h2 className="font-display text-2xl font-bold tracking-tight sm:text-[28px]">Support a cause</h2>
+          <p className="text-[15px] leading-relaxed text-ink-700">Organizations will be able to link to their own official donation pages. Worldkin will never take card details or show unverified totals.</p>
+          <div className="mt-auto pt-2">
+            <Link to="/organizations" className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-terracotta-700 px-5 text-[15px] font-semibold text-white hover:bg-[#8f4517]">
+              <Icon name="heart" size={18} />Find organizations to support
+            </Link>
+          </div>
         </div>
-        <div className="rounded-lg bg-brand-50 p-6">
-          <h2 className="text-2xl font-semibold tracking-tight">For organizations</h2>
-          <p className="mt-2 text-ink-700">
-            Register and upload verification documents. Once verified, publish voluntary, stipend-based or paid opportunities,
-            review applicants, send time-limited offers, manage shifts and confirm attendance.
-          </p>
-          <Link to={session ? '/orgs/new' : '/signup?as=organization'} className="mt-4 inline-block rounded-md bg-brand-700 px-4 py-2 text-sm font-medium text-white hover:bg-brand-800">
-            Register your organization
-          </Link>
+        <div className="flex flex-col gap-3 rounded-2xl bg-forest-900 p-6 text-white sm:p-7">
+          <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#f3c7a8]">
+            <span aria-hidden>✳</span>Future module
+          </span>
+          <h2 className="font-display text-2xl font-bold tracking-tight text-white sm:text-[28px]">Emergency volunteer network</h2>
+          <p className="text-[15px] leading-relaxed text-sage-200">Opt in to be alerted when verified organizations need nearby help. Not an emergency service — always call local emergency numbers first.</p>
+          <div className="mt-auto pt-2">
+            <Link to="/emergency" className="inline-flex min-h-11 items-center rounded-lg bg-white px-5 text-[15px] font-semibold text-forest-900 hover:bg-sage-200">
+              Learn how it would work
+            </Link>
+          </div>
         </div>
       </section>
     </div>
@@ -190,15 +188,6 @@ function Listing({ id, title, more, q, now, empty }: {
 
 const FEATURED_CAUSES = ['food_security', 'disaster_response', 'refugee_support', 'education', 'health', 'climate', 'environment', 'community_development'] as const
 
-const VOLUNTEER_STEPS = [
-  { title: 'Discover', text: 'Search verified organizations by cause, place, skill or compensation type — paid, stipend and voluntary roles are always labelled.' },
-  { title: 'Apply', text: 'Join open shifts instantly, or apply with your profile where the organization selects volunteers.' },
-  { title: 'Get selected', text: 'Selected applicants receive an offer to accept within 72 hours; seats are capacity-safe with a fair waitlist.' },
-  { title: 'Participate', text: 'See your agenda, add shifts to your calendar and get updates in one place.' },
-  { title: 'Get verified', text: 'Organization staff confirm attendance and hours. You cannot record your own hours.' },
-  { title: 'Build your passport', text: 'Verified experience and certificates collect in a printable experience passport.' },
-]
-
 /** Hero search: hands the words, country and city to Explore's existing filters (q, country, city). */
 function HeroSearch() {
   const navigate = useNavigate()
@@ -224,5 +213,68 @@ function HeroSearch() {
         <input aria-label="City" value={place} onChange={(e) => setPlace(e.currentTarget.value)} placeholder="City" className="min-h-11 w-full min-w-0 bg-transparent text-[15px] text-ink-900 outline-none placeholder:text-ink-500/70" /></label>
       <button className="order-5 col-span-2 min-h-11 whitespace-nowrap rounded-lg bg-brand-700 px-5 sm:order-2 sm:col-span-1 text-[15px] font-semibold text-white hover:bg-brand-800">Find opportunities</button>
     </form>
+  )
+}
+
+const timeFmt = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' })
+const dayFmt = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'short' })
+
+/** Image that falls back to `fallback` when the URL is missing or fails to load (no broken-image icons). */
+function SafeImage({ url, alt, className, fallback }: { url: string | null | undefined; alt: string; className: string; fallback: React.ReactNode }) {
+  const [failed, setFailed] = useState<string | null>(null)
+  if (!url || failed === url) return <>{fallback}</>
+  return <img src={url} alt={alt} loading="lazy" decoding="async" className={className} onError={() => setFailed(url)} />
+}
+
+/** Event row: the opportunity's banner when one exists (wk13), otherwise the date / LIVE NOW tile. */
+function HomeEventRow({ e, now }: { e: PublicEvent; now: number }) {
+  const o = e.opportunities!
+  const live = new Date(e.starts_at).getTime() <= now && now < new Date(e.ends_at).getTime()
+  const where = o.mode === 'remote' ? 'Online' : [o.city, o.country_code].filter(Boolean).join(', ') || MODE_LABELS[o.mode]
+  const tile = (
+    <span className={`grid h-14 w-[84px] shrink-0 place-items-center rounded-[10px] px-2 text-center text-[13px] font-bold ${live ? 'bg-emerald-50 text-emerald-800' : 'bg-brand-50 text-brand-800'}`}>
+      {live ? 'LIVE NOW' : dayFmt.format(new Date(e.starts_at))}
+    </span>
+  )
+  return (
+    <li>
+      <Link to={`/events/${e.id}`} className="flex items-center gap-4 rounded-xl border border-neutral-100 bg-white p-4 shadow-[0_1px_2px_rgba(20,26,34,0.04)] transition-colors hover:border-brand-600 sm:px-5">
+        <span className="relative shrink-0">
+          <SafeImage url={o.banner_url} alt="" className="h-14 w-[84px] rounded-[10px] object-cover" fallback={tile} />
+          {o.banner_url && live && <span className="absolute left-1 top-1 rounded bg-emerald-700 px-1 text-[10px] font-bold text-white">LIVE</span>}
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col gap-1">
+          <span className="font-semibold text-ink-900 sm:text-[17px]">{eventTitle(e)}</span>
+          <span className="text-[13px] text-ink-500">
+            {o.organizations?.name}{' · '}{where}{' · '}{o.banner_url && !live ? `${dayFmt.format(new Date(e.starts_at))} ` : ''}{timeFmt.format(new Date(e.starts_at))}–{timeFmt.format(new Date(e.ends_at))}
+          </span>
+          <span className="sm:hidden"><CompensationBadge type={o.compensation_type} /></span>
+        </span>
+        <span className="hidden shrink-0 sm:inline-flex"><CompensationBadge type={o.compensation_type} /></span>
+        <Icon name="chevron-right" size={18} className="shrink-0 text-ink-700" />
+      </Link>
+    </li>
+  )
+}
+
+/** Organization card: uploaded logo (or initials), type · cause · city, verified, open opportunities, genuine reviews only. */
+function HomeOrgCard({ o }: { o: OrgCard }) {
+  const initials = o.name.replace(/\(.*?\)/g, '').trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('')
+  return (
+    <article className="flex h-full gap-4 rounded-xl border border-neutral-100 bg-white p-5 shadow-[0_1px_2px_rgba(20,26,34,0.04)]">
+      <SafeImage url={o.logo_url} alt="" className="h-16 w-16 shrink-0 rounded-xl border border-neutral-100 object-contain p-1"
+        fallback={<span aria-hidden className="grid h-16 w-16 shrink-0 place-items-center rounded-xl bg-brand-50 font-display text-xl font-bold text-brand-800">{initials}</span>} />
+      <div className="min-w-0">
+        <h3 className="font-semibold leading-snug text-ink-900 sm:text-[17px]"><Link className="hover:text-brand-700 hover:underline" to={`/organizations/${o.slug}`}>{o.name}</Link></h3>
+        <p className="mt-0.5 text-[13px] text-ink-500">{ORG_TYPE_LABELS[o.org_type]} · {CAUSE_LABELS[o.cause]}{o.city ? ` · ${o.city}` : ''}</p>
+        <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[13px]">
+          <span className="inline-flex items-center gap-1 font-semibold text-brand-700"><Icon name="shield-check" size={14} />Verified</span>
+          <span className="rounded-full bg-neutral-100 px-2.5 py-0.5 font-semibold text-ink-700">{o.published_opportunities} open opportunit{o.published_opportunities === 1 ? 'y' : 'ies'}</span>
+        </div>
+        {o.review_count > 0 && o.average_rating != null && (
+          <p className="mt-2"><span className="inline-flex rounded-full bg-amber-50 px-2.5 py-0.5 text-[13px] font-semibold text-amber-900">★ {o.average_rating} · {o.review_count} verified review{o.review_count === 1 ? '' : 's'}</span></p>
+        )}
+      </div>
+    </article>
   )
 }
