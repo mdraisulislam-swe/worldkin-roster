@@ -1,0 +1,15 @@
+# Worldkin Roster — crawler guidance only. This is NOT access control:
+# private pages are protected by sign-in, route guards and database row-level security.
+User-agent: *
+Allow: /
+
+# Signed-in workspaces and account flows have nothing useful to index.
+Disallow: /me
+Disallow: /dashboard
+Disallow: /orgs
+Disallow: /org/
+Disallow: /admin
+Disallow: /auth/
+Disallow: /verify-email
+
+Sitemap: https://worldkin-roster.vercel.app/sitemap.xml

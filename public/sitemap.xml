@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Static public routes only. Opportunity, event and organization detail pages are database-driven and
+     are not listed here (no build-time data source); see docs/evidence/seo-files-implementation.md. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://worldkin-roster.vercel.app/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>
+  <url><loc>https://worldkin-roster.vercel.app/explore</loc><changefreq>daily</changefreq><priority>0.9</priority></url>
+  <url><loc>https://worldkin-roster.vercel.app/events</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
+  <url><loc>https://worldkin-roster.vercel.app/organizations</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://worldkin-roster.vercel.app/map</loc><changefreq>weekly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://worldkin-roster.vercel.app/emergency</loc><changefreq>monthly</changefreq><priority>0.4</priority></url>
+</urlset>
