@@ -65,18 +65,24 @@ export function AppShell() {
     return () => obs.disconnect()
   }, [pathname])
 
+  // Public site sections (prototype order). "About" has no page yet, so it is shown but not linked.
   const nav = (
     <>
-      <NavLink to="/explore" className={linkCls} onClick={() => setOpen(false)}>Explore</NavLink>
+      <NavLink to="/explore" className={linkCls} onClick={() => setOpen(false)}>Discover</NavLink>
       <NavLink to="/events" className={linkCls} onClick={() => setOpen(false)}>Events</NavLink>
       <NavLink to="/organizations" end className={linkCls} onClick={() => setOpen(false)}>Organizations</NavLink>
       <NavLink to="/map" className={linkCls} onClick={() => setOpen(false)}>Map</NavLink>
-      {session && <NavLink to="/me" className={linkCls} onClick={() => setOpen(false)}>My dashboard</NavLink>}
-      {session && (
-        <NavLink to="/orgs" className={linkCls} onClick={() => setOpen(false)}>
-          My organizations{memberships.length ? ` (${memberships.length})` : ''}
-        </NavLink>
-      )}
+      <NavLink to="/media" className={linkCls} onClick={() => setOpen(false)}>Stories</NavLink>
+      <span aria-disabled="true" title="About page coming soon" className="cursor-default rounded-lg px-3 py-2 text-[14.5px] font-medium text-ink-500/60">About</span>
+    </>
+  )
+  // Signed-in shortcuts: in the mobile menu; on desktop the workspace sidebar's "Switch to" links cover them.
+  const accountNav = session && (
+    <>
+      <NavLink to="/me" className={linkCls} onClick={() => setOpen(false)}>My dashboard</NavLink>
+      <NavLink to="/orgs" className={linkCls} onClick={() => setOpen(false)}>
+        My organizations{memberships.length ? ` (${memberships.length})` : ''}
+      </NavLink>
       {isPlatformAdmin && <NavLink to="/admin" className={linkCls} onClick={() => setOpen(false)}>Admin</NavLink>}
     </>
   )
@@ -87,20 +93,22 @@ export function AppShell() {
         Skip to main content
       </a>
       {!workspace && <header className="sticky top-0 z-40 border-b border-neutral-100 bg-surface/90 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-          <Link to="/" className="flex shrink-0 items-center gap-2.5 font-display text-lg font-bold text-forest-900">
+        {/* Full-width header: brand left, sections centred, account actions right (3-column grid on desktop). */}
+        <div className="mx-auto flex h-16 w-full max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6 lg:grid lg:h-[72px] lg:grid-cols-[1fr_auto_1fr] lg:px-8 xl:px-12">
+          <Link to="/" className="flex shrink-0 items-center gap-2.5 justify-self-start font-display text-lg font-bold text-forest-900">
             <span className="grid h-8 w-8 place-items-center rounded-[9px] bg-brand-700 text-white"><Icon name="users" size={18} /></span>
             <span>Worldkin Roster</span>
           </Link>
-          <nav aria-label="Primary" className="hidden items-center gap-1 md:flex">{nav}</nav>
-          <div className="hidden items-center gap-2 md:flex">
+          <nav aria-label="Primary" className="hidden items-center gap-0.5 lg:flex xl:gap-1.5">{nav}</nav>
+          <div className="ml-auto hidden items-center gap-2 justify-self-end sm:flex lg:ml-0">
             {session ? (
               <>
                 <Link to="/me/notifications" className="relative grid h-10 w-10 place-items-center rounded-lg text-ink-700 hover:bg-neutral-100" aria-label={unread ? `Notifications, ${unread} unread` : 'Notifications'}>
                   <Icon name="bell" />
                   {unread > 0 && <span aria-hidden className="absolute -right-0.5 -top-0.5 min-w-4 rounded-full bg-rose-600 px-1 text-center text-[10px] font-semibold leading-4 text-white">{unread > 9 ? '9+' : unread}</span>}
                 </Link>
-                <Link to="/me/profile" className="max-w-40 truncate text-sm text-ink-700 hover:underline">{profile?.full_name ?? 'Profile'}</Link>
+                <Link to="/me" className="hidden rounded-lg px-3 py-2 text-[14.5px] font-semibold text-brand-700 hover:bg-brand-50 lg:inline-flex">My dashboard</Link>
+                <Link to="/me/profile" className="hidden max-w-40 truncate text-sm text-ink-700 hover:underline xl:inline">{profile?.full_name ?? 'Profile'}</Link>
                 <button type="button" className="rounded-md px-2.5 py-1.5 text-sm text-ink-700 hover:bg-black/5"
                   onClick={async () => { await signOut(); navigate('/') }}>
                   Sign out
@@ -108,19 +116,21 @@ export function AppShell() {
               </>
             ) : (
               <>
-                <Link to="/signin" className="rounded-lg px-3 py-2 text-[14.5px] font-medium text-brand-700 hover:bg-brand-50">Sign in</Link>
-                <Link to="/join" className="rounded-lg bg-brand-700 px-4 py-2 text-[14.5px] font-semibold text-white hover:bg-brand-800">Join</Link>
+                <Link to="/signin" className="inline-flex min-h-10 items-center rounded-lg px-3.5 text-[14.5px] font-semibold text-brand-700 hover:bg-brand-50">Sign in</Link>
+                <Link to="/join" className="inline-flex min-h-10 items-center rounded-lg bg-brand-700 px-5 text-[14.5px] font-semibold text-white hover:bg-brand-800">Join</Link>
               </>
             )}
           </div>
-          <button type="button" className="grid h-10 w-10 place-items-center rounded-lg border border-neutral-100 bg-white md:hidden"
+          <button type="button" className="grid h-11 w-11 shrink-0 place-items-center rounded-lg border border-neutral-100 bg-white lg:hidden"
             aria-expanded={open} aria-controls="mobile-nav" aria-label={open ? 'Close menu' : 'Menu'} onClick={() => setOpen((v) => !v)}>
             <Icon name={open ? 'x' : 'menu'} />
           </button>
         </div>
         {open && (
-          <nav id="mobile-nav" aria-label="Mobile" className="flex flex-col gap-1 border-t border-black/10 px-4 py-3 md:hidden">
+          <nav id="mobile-nav" aria-label="Mobile" className="mx-auto flex w-full max-w-[1440px] flex-col gap-1 border-t border-neutral-100 px-4 py-3 sm:px-6 lg:hidden [&>a]:min-h-11 [&>a]:flex [&>a]:items-center [&>span]:min-h-11 [&>span]:flex [&>span]:items-center">
             {nav}
+            {accountNav && <div className="my-1 border-t border-neutral-100" />}
+            {accountNav}
             {session ? (
               <>
                 <NavLink to="/me/notifications" className={linkCls} onClick={() => setOpen(false)}>Notifications{unread ? ` (${unread})` : ''}</NavLink>
@@ -130,8 +140,10 @@ export function AppShell() {
               </>
             ) : (
               <>
-                <NavLink to="/signin" className={linkCls} onClick={() => setOpen(false)}>Sign in</NavLink>
-                <NavLink to="/join" className={linkCls} onClick={() => setOpen(false)}>Join</NavLink>
+                <div className="mt-2 grid grid-cols-2 gap-2 border-t border-neutral-100 pt-3 sm:hidden">
+                  <Link to="/signin" onClick={() => setOpen(false)} className="inline-flex min-h-11 items-center justify-center rounded-lg border border-[#d5d9d2] bg-white text-[15px] font-semibold text-ink-900">Sign in</Link>
+                  <Link to="/join" onClick={() => setOpen(false)} className="inline-flex min-h-11 items-center justify-center rounded-lg bg-brand-700 text-[15px] font-semibold text-white hover:bg-brand-800">Join</Link>
+                </div>
               </>
             )}
           </nav>
