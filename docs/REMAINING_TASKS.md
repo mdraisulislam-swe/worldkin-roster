@@ -1,6 +1,6 @@
 # Remaining tasks (27 Nov 2026)
 
-**State:** branch `feature/applications-platform`, local HEAD `0d976e7`. Six commits are local and not pushed: f30840a, 07719e9, 8e30139, ecdaa09, a93105e, 0d976e7. Remote branch is at `a1419e1`; Production at `e616aad`.
+**State (29 Nov):** remote `feature/applications-platform` = `2dfe9c5` (Preview READY). Five docs-only commits are local and not pushed. Production at `e616aad`.
 
 **Approval:** every item marked **(approval)** needs the owner's explicit go-ahead.
 
@@ -9,7 +9,7 @@
 | # | Task | Who | Why |
 |---|---|---|---|
 | P0-1 | ~~Push to `feature/applications-platform`~~ **DONE** (2dfe9c5, Preview READY) | — | — |
-| P0-2 | Read-only smoke pass on the new Preview: volunteer + admin (done before), and **organization pages with a demo org admin** | Owner signs in | Organization pages are still BLOCKED (no membership on the owner's account) |
+| P0-2 | Signed-in smoke on `2dfe9c5`: admin 7/7, volunteer 7/7, logout **DONE**. Still open: **organization pages with a demo org admin** and **non-admin denial** | Owner signs in | Both BLOCKED (no such accounts) |
 | P0-3 | PR → `main`, merge, Production deploy **(approval)** | Owner | Production lacks the recovery fix and all UI work (S03 "live URL matches repository") |
 | P0-4 | Add `https://worldkin-roster.vercel.app/**` to Supabase Redirect URLs | Owner (Dashboard) | Recovery links on Production |
 | P0-5 | Record the video using `docs/DEMO_SCRIPT.md` | Owner | Submission requirement S01 |

@@ -1,6 +1,6 @@
 # HACK THE VIBE 2026 — scorecard and progress
 
-**Updated:** 27 Nov 2026, after the Preview release of `2dfe9c5`.
+**Updated:** 29 Nov 2026, after the signed-in smoke test on the current Preview build `2dfe9c5` (`docs/evidence/preview_current_build_2dfe9c5.md`). **Score unchanged at 84:** the new results confirm marks that were already counted; none of the 16 at-risk marks moved.
 
 | Item | Value |
 |---|---|
@@ -77,7 +77,7 @@ flowchart LR
 
 | Sub-component (marks) | Status | Evidence | Missing / next action |
 |---|---|---|---|
-| 3 interconnected modules (6) | ✅ | Volunteer, organization and admin modules share applications → offers → shifts → attendance → record. **Live DB:** `docs/evidence/live_wk06/apps_run1–3.txt` (21/21 each, organization and volunteer actions). **Preview, real session:** volunteer 7/7 and admin 7/7 routes PASS on `a1419e1` (`dpl_G11u1…`, 2026-11-26 20:10 UTC) — `docs/evidence/preview_signed_in_smoke_2026-11-26.md`; not yet repeated on `2dfe9c5` | — |
+| 3 interconnected modules (6) | ✅ | Volunteer, organization and admin modules share applications → offers → shifts → attendance → record. **Live DB:** `docs/evidence/live_wk06/apps_run1–3.txt` (21/21 each, organization and volunteer actions). **Preview, real session, current build `2dfe9c5`:** admin 7/7 and volunteer 7/7 PASS (`docs/evidence/preview_current_build_2dfe9c5.md`, attempt 2); earlier run on `a1419e1` in `preview_signed_in_smoke_2026-11-26.md`. Organization pages in a browser: BLOCKED (no demo organization-admin account) | — |
 | End-to-end workflow (4) | 🟡 | The workflow passes end to end through the live API (apps runs ×3); a browser run is not recorded | One signed-in browser run on Production: apply → offer → accept → attend, with a demo organization admin account |
 | Meaningful features (2) | ✅ | Verification, compensation types, capacity/waitlist, passport and certificates, map of live listings (Preview smoke 27 Nov) | — |
 
@@ -94,8 +94,8 @@ flowchart LR
 | Sub-component | Status | Evidence | Missing / next action |
 |---|---|---|---|
 | Secure authentication (3) | 🟡 | Sign-in, 6-digit code and password reset work on **Preview** (owner, 27 Nov); unit tests for password rules | **Production `e616aad` lacks the reset fix** and the sign-up email is still link-first → merge, and paste the code-only email template |
-| Role / resource authorization (3) | ✅ | Live security run L1–L18 PASS (`live_wk06/security.txt`); `/admin` and `/me` redirect to sign-in when signed out (Preview, 27 Nov) | L19 (Founder) skipped — optional |
-| Session & access protection (2) | ✅ | Route guards (unit tests and Preview check); sign-out everywhere after reset (unit test) | — |
+| Role / resource authorization (3) | ✅ | Live security run L1–L18 PASS (`live_wk06/security.txt`); `/admin` and `/me` redirect to sign-in when signed out (`2dfe9c5`); user management offers no Suspend on platform-admin rows (`2dfe9c5`) | **BLOCKED in a browser:** a signed-in non-admin refused at `/admin`, and an organizer limited to their own organization (no such accounts). Database-level isolation is already proven live (L11, L15, L18). L19 (Founder) skipped |
+| Session & access protection (2) | ✅ | Route guards (unit tests); **logout on `2dfe9c5`:** Sign out → sign-in page, then `/me` and `/admin` redirect to `/signin?next=…`; sign-out everywhere after reset (unit test) | — |
 
 ### M04 Complex business logic — 10 → **10 verified**
 
