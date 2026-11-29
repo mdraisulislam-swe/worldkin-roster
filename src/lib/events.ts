@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { db } from './supabase'
 import { toAppError } from './errors'
 import { isUuid } from './ids'
+import { MEDIA_V2_LIVE } from './media'
 import type { Enums } from './database.types'
 import type { CompensationType, SelectionMode } from './platform'
 
@@ -18,11 +19,12 @@ export type PublicEvent = {
     org_id: string
     /** Optional detail fields (public columns of the opportunity). */
     requirements?: string | null; skills_wanted?: string[]; compensation_details?: string | null
+    banner_url?: string | null
     organizations: { id: string; name: string; slug: string; status: Enums<'org_status'>; logo_url: string | null } | null
   } | null
 }
 
-const SELECT = 'id, title, starts_at, ends_at, capacity, opportunity_id, opportunities!inner(id, title, description, cause, mode, city, country_code, compensation_type, selection_mode, org_id, requirements, skills_wanted, compensation_details, organizations(id, name, slug, status, logo_url))'
+const SELECT = 'id, title, starts_at, ends_at, capacity, opportunity_id, opportunities!inner(id, title, description, cause, mode, city, country_code, compensation_type, selection_mode, org_id, requirements, skills_wanted, compensation_details' + (MEDIA_V2_LIVE ? ', banner_url' : '') + ', organizations(id, name, slug, status, logo_url))'
 const raw = () => db() as unknown as SupabaseClient
 
 async function list(q: PromiseLike<{ data: unknown; error: unknown }>): Promise<PublicEvent[]> {

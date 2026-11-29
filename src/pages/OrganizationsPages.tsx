@@ -8,7 +8,7 @@ import { useNow } from '../lib/useNow'
 import { CardSkeletons, OpportunityCardView, OrgCardView, OrgLogo } from '../components/cards'
 import { Button, Card, EmptyState, ErrorState, LoadingState, PageHeader, Select, StatusBadge, TextField } from '../components/ui'
 import { eventTitle, getRecentEvents, getUpcomingEvents } from '../lib/events'
-import { CoverBand } from '../components/CoverBand'
+import { CoverImage } from '../components/CoverImage'
 import { Icon } from '../components/Icon'
 import { countryName } from '../lib/geo'
 
@@ -87,7 +87,7 @@ export function OrganizationProfilePage() {
       <p className="mb-3 text-sm text-ink-500"><Link className="hover:underline" to="/organizations">Organizations</Link> <span aria-hidden>/</span> {o.name}</p>
       {/* Brand header (prototype A05): cover in the organization's cause colours, large logo, identity and trust marks. */}
       <section aria-label="Organization identity" className="mb-6 overflow-hidden rounded-2xl border border-neutral-100 bg-white shadow-[0_1px_2px_rgba(20,26,34,0.04)]">
-        <CoverBand cause={o.cause} className="h-32 sm:h-44" />
+        <CoverImage url={o.cover_url} cause={o.cause} className="h-32 sm:h-44" />
         <div className="flex flex-wrap items-end gap-4 px-5 pb-5 sm:px-7">
           <div className="-mt-12 rounded-2xl border-4 border-white bg-white shadow sm:-mt-14"><OrgLogo name={o.name} url={o.logo_url} size={96} /></div>
           <div className="min-w-0 flex-1 pt-3">

@@ -101,6 +101,8 @@ export type OrganizationFull = {
   id: string; name: string; slug: string; description: string | null; cause: Enums<'cause_category'>; country_code: string
   website: string | null; status: Enums<'org_status'>; status_reason: string | null; org_type: OrgType; city: string | null
   phone: string | null; official_email: string | null; logo_url: string | null; created_at: string; reviewed_at?: string | null
+  /** wk13 (proposal): present only after the migration is applied. */
+  cover_url?: string | null
 }
 export async function getOrganizationBySlug(slug: string) {
   const list = await rows<OrganizationFull>(raw().from('organizations').select('*').eq('slug', slug).limit(1))

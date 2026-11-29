@@ -1,0 +1,26 @@
+# wk13 proposal — local PGlite run, 2026-11-29 12:33 BDT. Live database NOT touched.
+# Command: node supabase/tests/local-pglite/wk13_proposal_tests.mjs supabase
+PASS SETUP two organizations + a coordinator
+PASS B1 owner saves blood group
+PASS B2 owner reads own blood group
+PASS B3 invalid blood group rejected
+PASS B4 another volunteer cannot read it
+PASS B5 organization admin cannot read it
+PASS B6 anonymous cannot read it
+PASS B7 platform admin can read it (existing policy)
+PASS B8 another user cannot change it (0 rows)
+PASS B9 clearing it is allowed
+PASS C1 org admin sets cover in own folder
+PASS C2 cover pointing at another organization folder rejected
+PASS C3 external image URL rejected
+PASS C4 admin of org1 cannot change org2 cover (0 rows)
+PASS C5 coordinator cannot change cover (0 rows)
+PASS C6 org admin removes cover
+PASS E0 staff creates an opportunity without a banner (unchanged flow)
+PASS E1 staff sets banner in own org folder
+PASS E2 banner in another org folder rejected
+PASS E3 other organization cannot change the banner (0 rows)
+PASS E4 path traversal / wrong extension rejected
+PASS E5 banner removed
+PASS R1 rollback removes the three columns
+23/23 passed

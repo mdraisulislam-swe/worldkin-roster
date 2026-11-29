@@ -12,7 +12,7 @@ import { useNow } from '../lib/useNow'
 import { CompensationBadge, OrgLogo } from '../components/cards'
 import { Button, CapacityMeter, Card, EmptyState, ErrorState, LoadingState, PageHeader, Select } from '../components/ui'
 import { Icon } from '../components/Icon'
-import { CoverBand } from '../components/CoverBand'
+import { CoverImage } from '../components/CoverImage'
 import { countryName } from '../lib/geo'
 import { seatStats } from '../lib/seats'
 
@@ -154,7 +154,7 @@ export function EventDetailPage() {
       <PageHeader title={eventTitle(e)} subtitle={<>{formatShiftWindow(e.starts_at, e.ends_at)} · {place(e)}</>} />
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="flex flex-col gap-4 lg:col-span-2">
-          <div className="overflow-hidden rounded-xl"><CoverBand cause={o.cause} className="h-36 sm:h-44" /></div>
+          <div className="overflow-hidden rounded-xl"><CoverImage url={o.banner_url} cause={o.cause} className="h-36 sm:h-44" /></div>
           <Card>
             <h2 className="mb-3 font-semibold">Event details</h2>
             <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">

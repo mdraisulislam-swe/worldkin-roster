@@ -11,7 +11,7 @@ import { Alert, Button, CapacityMeter, Card, EmptyState, ErrorState, LoadingStat
 import { useDialog } from '../components/dialog'
 import { ApplyPanel } from '../components/ApplyPanel'
 import { CompensationBadge } from '../components/cards'
-import { CoverBand } from '../components/CoverBand'
+import { CoverImage } from '../components/CoverImage'
 import { Icon } from '../components/Icon'
 import { COMPENSATION_LABELS, type OpportunityExtra } from '../lib/platform'
 
@@ -77,7 +77,7 @@ export function OpportunityPage() {
 
   return (
     <>
-      <CoverBand cause={o.cause} className="mb-6 h-40 rounded-[20px] sm:h-52" />
+      <CoverImage url={(o as { banner_url?: string | null }).banner_url} cause={o.cause} className="mb-6 h-40 rounded-[20px] sm:h-52" />
       <div className="mb-2 flex flex-wrap gap-1.5">
         <CompensationBadge type={o.compensation_type} />
         <span className="inline-flex items-center gap-1 rounded-full border border-neutral-100 bg-white px-2.5 py-0.5 text-xs font-semibold text-ink-700"><Icon name={byApplication ? 'file-text' : 'check'} size={13} />{byApplication ? 'Apply · selection' : 'Instant sign-up'}</span>

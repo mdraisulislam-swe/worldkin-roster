@@ -14,6 +14,9 @@ import { organizationDetailsSchema, fieldErrors } from '../lib/validation'
 import { useNow } from '../lib/useNow'
 import { useDialog } from '../components/dialog'
 import { OrgLogo } from '../components/cards'
+import { ImageUpload } from '../components/ImageUpload'
+import { CoverBand } from '../components/CoverBand'
+import { MEDIA_V2_LIVE, deleteAvatarsObject } from '../lib/media'
 import { Alert, Button, Card, Checkbox, EmptyState, ErrorState, Initials, LoadingState, PageHeader, Select, StatusBadge, Tabs, TextArea, TextField } from '../components/ui'
 import { TABLE } from '../lib/table'
 import { Icon } from '../components/Icon'
@@ -245,6 +248,20 @@ export function OrgSettingsPage() {
       setBusy(false)
     }
   }
+  // Branding images go to the organization's folder in the public avatars bucket (org admins only, by storage policy).
+  async function saveBrand(kind: 'logo_url' | 'cover_url', file: File) {
+    const old = kind === 'logo_url' ? o?.logo_url : o?.cover_url
+    const url = await uploadImage(orgId, file)
+    await updateOrganizationPublic(orgId, { [kind]: url })
+    reload()
+    if (old && old !== url) void deleteAvatarsObject(old)
+  }
+  async function removeBrand(kind: 'logo_url' | 'cover_url') {
+    const old = kind === 'logo_url' ? o?.logo_url : o?.cover_url
+    await updateOrganizationPublic(orgId, { [kind]: null })
+    reload()
+    void deleteAvatarsObject(old)
+  }
   async function upload(kind: 'logo' | 'doc', file: File | undefined) {
     if (!file) return
     setNotice(null)
@@ -322,13 +339,20 @@ export function OrgSettingsPage() {
         <div className="flex flex-col gap-4">
           <Card>
             <h2 className="mb-2 text-base font-semibold">Logo</h2>
-            <div className="flex items-center gap-3">
-              <OrgLogo name={o.name} url={o.logo_url} size={64} />
-              <label className="text-sm">
-                <span className="mb-1 block font-medium">Upload (PNG/JPEG/WebP, ≤ 2 MB)</span>
-                <input type="file" className="w-full min-w-0 text-sm" accept="image/png,image/jpeg,image/webp" onChange={(e) => void upload('logo', e.currentTarget.files?.[0])} />
-              </label>
-            </div>
+            <ImageUpload label="Logo" shape="square" url={o.logo_url} onSave={(f) => saveBrand('logo_url', f)} onRemove={() => removeBrand('logo_url')}
+              fallback={<OrgLogo name={o.name} url={null} size={80} />} />
+          </Card>
+          <Card>
+            <h2 className="mb-2 text-base font-semibold">Cover banner</h2>
+            {MEDIA_V2_LIVE ? (
+              <ImageUpload label="Banner" shape="banner" url={o.cover_url} onSave={(f) => saveBrand('cover_url', f)} onRemove={() => removeBrand('cover_url')}
+                hint="Wide image (about 16:5) · PNG, JPG or WebP · up to 2 MB" fallback={<CoverBand cause={o.cause} className="h-full" />} />
+            ) : (
+              <>
+                <CoverBand cause={o.cause} className="aspect-[16/5] rounded-xl" />
+                <p className="mt-2 text-xs text-ink-500">Your public page uses this cause-coloured band. Uploading your own banner needs a database update that is awaiting approval.</p>
+              </>
+            )}
           </Card>
           <Card>
             <h2 className="mb-2 text-base font-semibold">Verification documents</h2>

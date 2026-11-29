@@ -5,8 +5,10 @@ import { useAuth } from '../auth/AuthProvider'
 import { toAppError } from '../lib/errors'
 import { fieldErrors, volunteerProfileSchema } from '../lib/validation'
 import { getMyPhone, saveMyPhone, updateProfileFull, uploadImage, type ProfileExtra } from '../lib/platform'
-import { Alert, Button, Card, LoadingState, PageHeader, TextArea, TextField } from '../components/ui'
+import { Alert, Button, Card, LoadingState, PageHeader, Select, TextArea, TextField } from '../components/ui'
+import { ImageUpload } from '../components/ImageUpload'
 import { Icon } from '../components/Icon'
+import { BLOOD_GROUPS, MEDIA_V2_LIVE, deleteAvatarsObject, getMyBloodGroup, isBloodGroup, saveMyBloodGroup } from '../lib/media'
 import { maskEmail } from '../lib/otp'
 
 /** Volunteer profile and account settings. Phone is stored privately (owner and platform admins only). */
@@ -40,17 +42,19 @@ export function ProfilePage() {
       setBusy(false)
     }
   }
-  async function onPhoto(file: File | undefined) {
-    if (!file) return
-    setNotice(null)
-    try {
-      const url = await uploadImage(uid, file)
-      await updateProfileFull(uid, { avatar_url: url })
-      await refresh()
-      setNotice({ tone: 'success', text: 'Photo updated.' })
-    } catch (err) {
-      setNotice({ tone: 'error', text: toAppError(err).message })
-    }
+  // Photo: upload into the caller's own avatars folder, then point the profile at it; the old file is removed best-effort.
+  async function savePhoto(file: File) {
+    const old = p.avatar_url
+    const url = await uploadImage(uid, file)
+    await updateProfileFull(uid, { avatar_url: url })
+    await refresh()
+    if (old && old !== url) void deleteAvatarsObject(old)
+  }
+  async function removePhoto() {
+    const old = p.avatar_url
+    await updateProfileFull(uid, { avatar_url: null })
+    await refresh()
+    void deleteAvatarsObject(old)
   }
 
   return (
@@ -60,17 +64,10 @@ export function ProfilePage() {
       <div className="grid items-start gap-7 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <Card className="sm:p-7">
           {/* Prototype: photo row at the top of the profile form (upload is its own action, outside the form submit). */}
-          <div className="mb-4 flex items-center gap-4">
-            {p.avatar_url
-              ? <img src={p.avatar_url} alt="" width={72} height={72} className="h-[72px] w-[72px] rounded-full border border-neutral-100 object-cover" />
-              : <span aria-hidden className="grid h-[72px] w-[72px] place-items-center rounded-full bg-brand-50 font-display text-2xl font-bold text-brand-700">{profile.full_name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('')}</span>}
-            <div className="flex flex-col gap-1">
-              <label className="inline-flex min-h-9 w-fit cursor-pointer items-center gap-2 rounded-lg border border-[#d5d9d2] bg-white px-3 text-sm font-semibold text-ink-900 hover:border-brand-600 focus-within:ring-3 focus-within:ring-brand-600/25">
-                <Icon name="user" size={16} />Upload photo
-                <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => void onPhoto(e.currentTarget.files?.[0])} />
-              </label>
-              <span className="text-xs text-ink-500">PNG, JPG or WebP · up to 2 MB · optional</span>
-            </div>
+          <div className="mb-4">
+            <ImageUpload label="Photo" shape="round" url={p.avatar_url} onSave={savePhoto} onRemove={removePhoto}
+              hint="PNG, JPG or WebP · up to 2 MB · optional"
+              fallback={<span aria-hidden className="grid h-full w-full place-items-center bg-brand-50 font-display text-2xl font-bold text-brand-700">{profile.full_name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('')}</span>} />
           </div>
           <form className="flex flex-col gap-4" onSubmit={onSubmit} noValidate>
             <div aria-live="polite">{notice && <Alert tone={notice.tone}>{notice.text}</Alert>}</div>
@@ -107,8 +104,42 @@ export function ProfilePage() {
               <li><Link className="text-brand-700 underline" to="/me/complaints">Private complaints</Link></li>
             </ul>
           </Card>
+          <BloodGroupCard uid={uid} />
         </div>
       </div>
     </div>
+  )
+}
+
+/** Optional, private blood group (owner and platform admins only; never shown to organizations or the public). */
+function BloodGroupCard({ uid }: { uid: string }) {
+  const qc = useQueryClient()
+  const q = useQuery({ queryKey: ['my-blood-group', uid], queryFn: () => getMyBloodGroup(uid), enabled: MEDIA_V2_LIVE })
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState<{ tone: 'success' | 'error'; text: string } | null>(null)
+  async function onSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    const v = String(new FormData(e.currentTarget).get('blood_group') ?? '')
+    if (v && !isBloodGroup(v)) return setMsg({ tone: 'error', text: 'Choose one of the listed blood groups.' })
+    setBusy(true); setMsg(null)
+    try { await saveMyBloodGroup(uid, isBloodGroup(v) ? v : null); await qc.invalidateQueries({ queryKey: ['my-blood-group', uid] }); setMsg({ tone: 'success', text: 'Saved privately.' }) }
+    catch (err) { setMsg({ tone: 'error', text: toAppError(err).message }) }
+    finally { setBusy(false) }
+  }
+  return (
+    <Card>
+      <h2 className="mb-1 text-base font-semibold">Blood group <span className="text-xs font-normal text-ink-500">(optional)</span></h2>
+      <p className="mb-3 flex items-start gap-1.5 text-xs text-ink-500"><Icon name="lock" size={12} className="mt-0.5" />Private: only you and Worldkin administrators can see it. It is never shown to organizations or on your public profile.</p>
+      {!MEDIA_V2_LIVE ? (
+        <p className="text-sm text-ink-700">Not available yet — it needs a database update that is awaiting approval.</p>
+      ) : q.isPending ? <LoadingState label="Loading" /> : (
+        <form className="flex flex-wrap items-end gap-2" onSubmit={onSubmit} key={q.data ?? 'none'}>
+          <div className="min-w-0 flex-1"><Select label="Blood group" name="blood_group" defaultValue={q.data ?? ''}
+            options={[{ value: '', label: 'Prefer not to say' }, ...BLOOD_GROUPS.map((b) => ({ value: b, label: b }))]} /></div>
+          <Button type="submit" size="sm" busy={busy}>Save</Button>
+          <span aria-live="polite" className={`w-full text-sm empty:hidden ${msg?.tone === 'error' ? 'text-rose-700' : 'text-emerald-800'}`}>{msg?.text}</span>
+        </form>
+      )}
+    </Card>
   )
 }
