@@ -1,0 +1,11 @@
+# Worldkin Roster — crawler guidance only. This is NOT access control:
+# private pages are protected by sign-in, route guards and database row-level security.
+#
+# Private and account pages are left crawlable on purpose: they carry
+# <meta name="robots" content="noindex, nofollow">, which crawlers can only see
+# if they are allowed to fetch the page. Blocking them here could let their URLs
+# appear in results without that directive.
+User-agent: *
+Allow: /
+
+Sitemap: https://worldkin-roster.vercel.app/sitemap.xml
