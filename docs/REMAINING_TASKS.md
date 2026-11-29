@@ -1,6 +1,6 @@
 # Remaining tasks (27 Nov 2026)
 
-**State (29 Nov):** remote `feature/applications-platform` = `2dfe9c5` (Preview READY). Five docs-only commits are local and not pushed. Production at `e616aad`.
+**State (29 Nov):** owner merged PR #1; `main` = `d950453` and Production serves it (READY, public). Remote feature branch = `998a575`; one docs commit is local.
 
 **Approval:** every item marked **(approval)** needs the owner's explicit go-ahead.
 
@@ -10,10 +10,10 @@
 |---|---|---|---|
 | P0-1 | ~~Push to `feature/applications-platform`~~ **DONE** (2dfe9c5, Preview READY) | — | — |
 | P0-2 | Signed-in smoke on `2dfe9c5`: admin 7/7, volunteer 7/7, logout **DONE**. Still open: **organization pages with a demo org admin** and **non-admin denial** | Owner signs in | Both BLOCKED (no such accounts) |
-| P0-3 | PR → `main`, merge, Production deploy **(approval)** | Owner | Production lacks the recovery fix and all UI work (S03 "live URL matches repository") |
+| P0-3 | ~~PR → main, merge, Production deploy~~ **DONE by owner** (PR #1 → `d950453`, Production READY) | — | — |
 | P0-4 | Add `https://worldkin-roster.vercel.app/**` to Supabase Redirect URLs | Owner (Dashboard) | Recovery links on Production |
 | P0-5 | Record the video using `docs/DEMO_SCRIPT.md` | Owner | Submission requirement S01 |
-| P0-6 | Make the GitHub repository public and check the README | Owner | Submission requirement S02 |
+| P0-6 | ~~Make the GitHub repository public~~ **DONE** (anonymous HTTP 200, 29 Nov) | — | — |
 
 ## P1 — improves the score or removes risk
 
