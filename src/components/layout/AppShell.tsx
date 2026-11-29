@@ -7,6 +7,7 @@ import { getUnreadCount } from '../../lib/platform'
 import { LoadingState } from '../ui'
 import { Icon } from '../Icon'
 import { workspaceChrome } from '../../lib/workspace'
+import { applyRobotsMeta, robotsFor } from '../../lib/seo'
 import { REPOSITORY_URL, SOCIAL_LINKS, type SocialKey } from '../../lib/siteContent'
 
 const linkCls = ({ isActive }: { isActive: boolean }) =>
@@ -47,6 +48,8 @@ export function AppShell() {
       navigate(CONFIRM_PATH + window.location.hash, { replace: true })
     }
   }, [pathname, navigate])
+  // Private and account pages ask search engines not to index them (SEO only; access is enforced elsewhere).
+  useEffect(() => { applyRobotsMeta(document, robotsFor(pathname)) }, [pathname])
   // Tab title follows the page heading (pages load lazily, so watch for it),
   // letting screen-reader and multi-tab users know where they are.
   useEffect(() => {
