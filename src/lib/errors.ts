@@ -13,6 +13,7 @@ export const WK_MESSAGES: Record<string, string> = {
   WK_SHIFT_STARTED: 'This shift has already started.',
   WK_SHIFT_NOT_STARTED: 'Attendance can only be recorded after the shift starts.',
   WK_SHIFT_FULL: 'This shift and its waitlist are full.',
+  WK_OPPORTUNITY_FULL: 'All upcoming shifts for this opportunity are full, including their waitlists. Check back later in case a place opens.',
   WK_NOT_ELIGIBLE: 'This opportunity requires at least one of its listed skills. Add a matching skill to your profile.',
   WK_ALREADY_SIGNED_UP: 'You already have a place on this shift.',
   WK_DUPLICATE_REQUEST: 'This request was already processed.',
