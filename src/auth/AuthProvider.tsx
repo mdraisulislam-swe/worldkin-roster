@@ -1,10 +1,13 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { Fragment, createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
 import { toAppError, unwrap } from '../lib/errors'
 import type { Enums, Tables } from '../lib/database.types'
 import { confirmationRedirectUrl } from '../lib/authRedirect'
 import { isExistingAccountSignup } from '../lib/otp'
+import { queryClient } from '../lib/queryClient'
+import { SIGN_OUT_NOTICE, leftUser, signOutSafely } from '../lib/session'
+import { Alert } from '../components/ui'
 
 /** UI routing hint only; never trusted for authorization (roles live in the database). */
 export type SignupIntent = 'volunteer' | 'organization'
@@ -41,6 +44,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null)
   const [profile, setProfile] = useState<Tables<'profiles'> | null>(null)
   const [memberships, setMemberships] = useState<Membership[]>([])
+  const [signOutNotice, setSignOutNotice] = useState<string | null>(null)
+  const userId = useRef<string | null>(null)
+  // Changes when a signed-in person leaves, so no mounted page keeps showing their data.
+  const [epoch, setEpoch] = useState(0)
+
+  const adoptSession = useCallback((s: Session | null) => {
+    const next = s?.user.id ?? null
+    if (leftUser(userId.current, next)) {
+      queryClient.clear()
+      setEpoch((n) => n + 1)
+    }
+    if (next !== userId.current) setSignOutNotice(null)
+    userId.current = next
+    setSession(s)
+  }, [])
 
   const loadUserData = useCallback(async (s: Session | null) => {
     if (!supabase || !s) {
@@ -65,14 +83,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     supabase.auth.getSession()
       .then(async ({ data }) => {
         if (!active) return
-        setSession(data.session)
+        adoptSession(data.session)
         await loadUserData(data.session).catch(() => undefined)
       })
       // An unreachable Auth service must never leave the app stuck on "Checking your session".
-      .catch(() => { if (active) setSession(null) })
+      .catch(() => { if (active) adoptSession(null) })
       .finally(() => { if (active) setLoading(false) })
     const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => {
-      setSession(s)
+      adoptSession(s)
       // Defer DB calls out of the auth callback (recommended by supabase-js).
       setTimeout(() => void loadUserData(s).catch(() => undefined), 0)
     })
@@ -80,7 +98,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       active = false
       sub.subscription.unsubscribe()
     }
-  }, [loadUserData])
+  }, [loadUserData, adoptSession])
 
   const value = useMemo<AuthState>(
     () => ({
@@ -125,14 +143,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (error) throw toAppError(error)
       },
       async signOut() {
-        await supabase?.auth.signOut()
+        if (!supabase) return
+        setSignOutNotice(null)
+        const result = await signOutSafely(supabase.auth)
+        if (result !== 'everywhere') setSignOutNotice(SIGN_OUT_NOTICE[result])
       },
       refresh: () => loadUserData(session),
     }),
     [loading, session, profile, memberships, loadUserData],
   )
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
+  return (
+    <AuthContext.Provider value={value}>
+      <Fragment key={epoch}>{children}</Fragment>
+      {signOutNotice && (
+        <div className="fixed inset-x-4 bottom-4 z-50 mx-auto flex max-w-lg flex-col gap-2 rounded-xl bg-white p-3 shadow-lg">
+          <Alert tone="warning">{signOutNotice}</Alert>
+          <button type="button" className="min-h-10 self-end rounded-md px-2.5 text-sm text-ink-700 hover:bg-black/5" onClick={() => setSignOutNotice(null)}>Dismiss</button>
+        </div>
+      )}
+    </AuthContext.Provider>
+  )
 }
 
 // oxlint-disable-next-line react/only-export-components -- hook co-located with its provider

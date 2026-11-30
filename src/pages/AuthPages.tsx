@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useState, useSyncExternalStore, type FormEvent } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { useAuth } from '../auth/AuthProvider'
 import { Alert, Button, Card, LoadingState, PasswordField, TextField } from '../components/ui'
@@ -8,6 +8,8 @@ import { toAppError } from '../lib/errors'
 import { RESET_PATH, authRedirectMessage, newPasswordErrors, hasAuthFragment, readAuthRedirectError, safeNext, type AuthRedirectError } from '../lib/authRedirect'
 import { fieldErrors, signInSchema, signUpSchema } from '../lib/validation'
 import { supabase } from '../lib/supabase'
+import { recovery } from '../lib/recovery'
+import { signOutSafely } from '../lib/session'
 import { OtpInput } from '../components/OtpInput'
 import { AuthFrame } from '../components/AuthFrame'
 import { Icon } from '../components/Icon'
@@ -333,12 +335,13 @@ export function ForgotPasswordPage() {
 
 export function ResetPasswordPage() {
   const { loading, session } = useAuth()
+  const recoveryUser = useSyncExternalStore(recovery.subscribe, recovery.userId, recovery.userId)
   const navigate = useNavigate()
   const [redirectError] = useState<AuthRedirectError | null>(() => readAuthRedirectError(window.location.hash, window.location.search))
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [formError, setFormError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  const [done, setDone] = useState(false)
+  const [done, setDone] = useState<'updated' | 'still-signed-in' | null>(null)
   useEffect(() => {
     if (hasAuthFragment(window.location.hash)) window.history.replaceState(window.history.state, '', window.location.pathname)
   }, [])
@@ -356,10 +359,14 @@ export function ResetPasswordPage() {
     try {
       const { error } = await supabase.auth.updateUser({ password })
       if (error) throw toAppError(error)
-      setDone(true)
+      setDone('updated')
+      recovery.clear()
       // Sign out everywhere (revokes every refresh token for this user), then sign in manually.
-      await supabase.auth.signOut({ scope: 'global' }).catch(() => supabase?.auth.signOut({ scope: 'local' }))
-      navigate('/signin', { replace: true, state: { notice: 'Password updated. Sign in with your new password.' } })
+      const ended = await signOutSafely(supabase.auth)
+      if (ended === 'failed') { setDone('still-signed-in'); return }
+      navigate('/signin', { replace: true, state: { notice: ended === 'everywhere'
+        ? 'Password updated. Sign in with your new password.'
+        : 'Password updated. We could not confirm that your other devices were signed out. Sign in with your new password, then sign out again to end those sessions.' } })
     } catch (err) {
       setFormError(toAppError(err).message)
     } finally {
@@ -377,11 +384,12 @@ export function ResetPasswordPage() {
     )
   }
   if (loading) return <LoadingState label="Checking your reset link" />
-  if (!session) {
+  // A normal signed-in session is not enough: only the emailed recovery link unlocks the form.
+  if (!done && (!session || recoveryUser !== session.user.id)) {
     return (
       <div className="mx-auto flex max-w-md flex-col gap-4">
         <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Set a new password</h1>
-        <Alert tone="info">Open the reset link from your email to continue.</Alert>
+        <Alert tone="info">Open the reset link from your email to continue. If you reloaded this page, request a new link.</Alert>
         <Link to="/forgot-password" className="text-sm text-brand-700 underline">Request a reset link</Link>
       </div>
     )
@@ -390,7 +398,8 @@ export function ResetPasswordPage() {
     <AuthFrame>
       <h1 className="mb-6 text-2xl font-bold tracking-tight sm:text-3xl">Set a new password</h1>
       <Card>
-        {done ? <Alert tone="success">Password updated. Taking you to sign in…</Alert> : (
+        {done === 'still-signed-in' ? <Alert tone="warning">Password updated, but we could not sign you out. This device and your other devices may still be signed in. Use Sign out in the menu to try again.</Alert>
+          : done ? <Alert tone="success">Password updated. Taking you to sign in…</Alert> : (
           <form className="flex flex-col gap-4" onSubmit={onSubmit} noValidate>
             {formError && <Alert tone="error">{formError}</Alert>}
             <PasswordField label="New password" name="password" autoComplete="new-password" hint="At least 8 characters" error={errors.password} />

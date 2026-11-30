@@ -3,6 +3,7 @@ import type { Database } from './database.types'
 import { envResult } from './env'
 import { makeTimeoutFetch } from './net'
 import { recoveryLandingPath } from './authRedirect'
+import { trackRecovery } from './recovery'
 
 /**
  * Single browser client. Uses ONLY the publishable key; every permission is
@@ -22,6 +23,8 @@ export const supabase: SupabaseClient<Database> | null = envResult.ok
       global: { fetch: makeTimeoutFetch(fetch.bind(globalThis)) },
     })
   : null
+
+if (supabase) trackRecovery(supabase.auth)
 
 export function db(): SupabaseClient<Database> {
   if (!supabase) throw new Error('Supabase is not configured')
