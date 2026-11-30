@@ -3,6 +3,7 @@
  * table write (protected by RLS) or a SECURITY DEFINER RPC that re-checks
  * identity and role in the database. Nothing here is trusted for security.
  */
+import { ATTENDANCE_V2_LIVE, getMyEffective, mergeCorrected } from './attendance'
 import { db } from './supabase'
 import { AppError, toAppError, unwrap } from './errors'
 import { isUuid } from './ids'
@@ -87,8 +88,17 @@ export async function getMySignups(userId: string) {
   )
 }
 
-/** Own verified participation (RLS: volunteer_id = auth.uid()). Embedded rows may be null if no longer visible. */
-export async function getMyRecord(userId: string) {
+/**
+ * Own verified participation (RLS: volunteer_id = auth.uid()). Embedded rows may be null if no longer visible.
+ * Once wk17 is live, hours are the corrected ones and reversed attendance is left out. If the corrected hours cannot be
+ * loaded this fails; it never falls back to the original hours.
+ */
+export async function getMyRecord(userId: string, live = ATTENDANCE_V2_LIVE) {
+  const [rows, eff] = await Promise.all([getMyOriginalRecord(userId), live ? getMyEffective(userId) : null])
+  const own = rows ?? []
+  return eff ? mergeCorrected(own, eff) : own.map((r) => ({ ...r, original_hours: Number(r.hours), corrected: false }))
+}
+async function getMyOriginalRecord(userId: string) {
   return unwrap(
     await db()
       .from('participation_records')

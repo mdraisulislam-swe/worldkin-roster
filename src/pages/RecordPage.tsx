@@ -7,6 +7,8 @@ import { CAUSE_LABELS, formatDateTime } from '../lib/format'
 import { Button, Card, EmptyState, ErrorState, LoadingState, PageHeader, Stat } from '../components/ui'
 import { Icon } from '../components/Icon'
 import { ParticipationSection } from './VolunteerPages'
+import { CorrectionsList } from '../components/CorrectionsList'
+import { ATTENDANCE_V2_LIVE, getMyCorrections } from '../lib/attendance'
 import { summarizeExperience, type RecordRow } from '../lib/dashboard'
 import { hoursByMonth } from '../lib/calendarGrid'
 import { HoursChart } from '../components/HoursChart'
@@ -15,8 +17,8 @@ import { COMPENSATION_LABELS, type CompensationType } from '../lib/platform'
 const dateOnly = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
 
 /**
- * Printable "verified volunteer record": every entry was verified by
- * organization staff (never self-reported; records are append-only in the DB).
+ * Printable "verified volunteer record": every entry was verified by organization staff or, once wk17 is live, a platform
+ * administrator (never self-reported; records are append-only in the DB; hours shown are the corrected ones).
  */
 export function RecordPage() {
   const { session, profile } = useAuth()
@@ -24,6 +26,7 @@ export function RecordPage() {
   const now = useNow()
   const records = useQuery({ queryKey: ['my-record', uid], queryFn: () => getMyRecord(uid) })
   const impact = useQuery({ queryKey: ['my-impact', uid], queryFn: getMyImpact })
+  const corrections = useQuery({ queryKey: ['my-corrections', uid], queryFn: () => getMyCorrections(uid), enabled: ATTENDANCE_V2_LIVE })
 
   if (records.isPending || impact.isPending) return <LoadingState label="Loading your record" />
   if (records.isError) return <ErrorState message={toAppError(records.error).message} onRetry={() => records.refetch()} />
@@ -35,7 +38,7 @@ export function RecordPage() {
   return (
     <div className="flex flex-col gap-6 [&>*:first-child]:mb-0">
       <PageHeader title="Verified experience passport"
-        subtitle={<>{profile?.full_name ? <strong className="font-semibold text-ink-700">{profile.full_name}</strong> : null}{profile?.full_name ? ' · ' : ''}Hours and participation confirmed by organization staff — never self-reported. Generated {formatDateTime(new Date(now).toISOString())}.</>}
+        subtitle={<>{profile?.full_name ? <strong className="font-semibold text-ink-700">{profile.full_name}</strong> : null}{profile?.full_name ? ' · ' : ''}Hours and participation confirmed by organization staff{ATTENDANCE_V2_LIVE ? ' or a Worldkin administrator' : ''} — never self-reported. Generated {formatDateTime(new Date(now).toISOString())}.</>}
         actions={<span className="print:hidden"><Button variant="secondary" onClick={() => window.print()}><Icon name="file-text" size={18} />Print / save as PDF</Button></span>} />
       {impact.data && (
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
@@ -103,6 +106,7 @@ export function RecordPage() {
                   {r.shifts?.opportunities?.title ?? 'Opportunity (no longer listed)'}
                   {r.shifts?.opportunities?.cause && <span className="block text-xs text-ink-500">{CAUSE_LABELS[r.shifts.opportunities.cause]}</span>}
                   {r.note && <span className="block text-xs text-ink-500">“{r.note}”</span>}
+                  {r.corrected && <span className="block text-xs font-medium text-amber-900">Corrected (originally {r.original_hours} h)</span>}
                 </td>
                 <td className="px-4 py-2.5">{r.organizations?.name ?? '—'}</td>
                 <td className="px-4 py-2.5 text-right font-semibold">{Number(r.hours)}</td>
@@ -113,9 +117,11 @@ export function RecordPage() {
         </div>
       )}
       <p className="mt-3 text-xs text-ink-500">
-        Each entry was verified by staff of the listed organization; volunteers cannot record or edit their own hours.
+        Each entry was verified by staff of the listed organization{ATTENDANCE_V2_LIVE ? ' or a Worldkin administrator' : ''}; volunteers cannot record or edit their own hours.
       </p>
       </section>
+      {corrections.isError && <div className="print:hidden"><ErrorState message={toAppError(corrections.error).message} onRetry={() => corrections.refetch()} /></div>}
+      {corrections.data && corrections.data.length > 0 && <CorrectionsList items={corrections.data} />}
       <ParticipationSection />
     </div>
   )

@@ -10,6 +10,7 @@ import { Alert, CapacityMeter, Card, EmptyState, ErrorState, LoadingState, PageH
 import { TABLE } from '../lib/table'
 import { getOrgApplications, getOrgFeedback } from '../lib/platform'
 import { groupByDay } from '../lib/dashboard'
+import { SUSPENDED_STAFF_NOTE, staffLimited } from '../lib/attendance'
 import { Icon } from '../components/Icon'
 import { OrgTrustBadge } from '../components/OrgTrustBadge'
 
@@ -26,8 +27,8 @@ export function OrgPage() {
   const opps = useQuery({ queryKey: ['org-opps', orgId], queryFn: () => getOrgOpportunities(orgId) })
   const feedback = useQuery({ queryKey: ['org-feedback', orgId], queryFn: () => getOrgFeedback(orgId, 5) })
   // Server-side counts (total_count) from the existing, RLS-protected applicant RPC; no new query or data.
-  const newApps = useQuery({ queryKey: ['org-app-count', orgId, 'submitted'], queryFn: () => getOrgApplications(orgId, undefined, 'submitted') })
-  const reviewApps = useQuery({ queryKey: ['org-app-count', orgId, 'under_review'], queryFn: () => getOrgApplications(orgId, undefined, 'under_review') })
+  const newApps = useQuery({ queryKey: ['org-app-count', orgId, 'submitted'], queryFn: () => getOrgApplications(orgId, undefined, 'submitted'), enabled: !staffLimited(memberships, orgId) })
+  const reviewApps = useQuery({ queryKey: ['org-app-count', orgId, 'under_review'], queryFn: () => getOrgApplications(orgId, undefined, 'under_review'), enabled: !staffLimited(memberships, orgId) })
   const countOf = (q: typeof newApps) => (q.isError ? null : q.data ? (q.data[0]?.total_count ?? 0) : undefined)
   const newCount = countOf(newApps), reviewCount = countOf(reviewApps)
   // Prototype D02 tabs; declared before the early returns below (hooks order).
@@ -74,7 +75,7 @@ export function OrgPage() {
       />
       {o.status === 'pending' && <div><Alert tone="warning">Awaiting verification by a Worldkin administrator. You can prepare drafts, but publishing unlocks after verification.{isAdmin && <> <Link className="underline" to={`/org/${orgId}/settings`}>Complete your details and upload verification documents</Link>.</>}</Alert></div>}
       {(o.status === 'suspended' || o.status === 'rejected') && (
-        <div><Alert tone="error">This organization is {o.status}{o.status_reason ? `: ${o.status_reason}` : ''}. Public listings and new sign-ups are disabled.</Alert></div>
+        <div><Alert tone="error">This organization is {o.status}{o.status_reason ? `: ${o.status_reason}` : ''}. Public listings and new sign-ups are disabled.{staffLimited(memberships, orgId) && <> {SUSPENDED_STAFF_NOTE}</>}</Alert></div>
       )}
 
       {/* Prototype row: four stat tiles (live values: org_dashboard + applicant counts) */}

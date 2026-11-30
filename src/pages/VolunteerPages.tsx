@@ -11,6 +11,7 @@ import { CAUSE_LABELS, formatDateTime, formatShiftWindow, timeAgo } from '../lib
 import { useNow } from '../lib/useNow'
 import { useDialog } from '../components/dialog'
 import { Alert, Button, Card, EmptyState, ErrorState, LoadingState, PageHeader, Select, StatusBadge, Tabs, TextArea, TextField } from '../components/ui'
+import { ATTENDANCE_V2_LIVE } from '../lib/attendance'
 import { TABLE } from '../lib/table'
 import { APP_TABS, appTabOf, type AppTab } from '../lib/appTabs'
 import { Icon } from '../components/Icon'
@@ -380,7 +381,7 @@ export function CertificatePage() {
       <p className="mt-1 text-lg font-medium">{p.opportunity_title}</p>
       <p className="text-ink-700">with <strong>{p.org_name}</strong> ({CAUSE_LABELS[p.cause]})</p>
       <p className="mt-4 text-sm text-ink-500">Shift: {formatShiftWindow(p.starts_at, p.ends_at)} · verified {formatDateTime(p.verified_at)}</p>
-      <p className="mt-6 text-xs text-ink-500">Attendance was confirmed by the organization’s staff in Worldkin Roster; volunteers cannot record their own hours. Reference: {p.participation_id}</p>
+      <p className="mt-6 text-xs text-ink-500">Attendance was confirmed by the organization’s staff{ATTENDANCE_V2_LIVE ? ' or a Worldkin administrator' : ''} in Worldkin Roster; volunteers cannot record their own hours. Reference: {p.participation_id}</p>
       <div className="mt-6 flex justify-center gap-2 print:hidden">
         <Link to="/me/record" className="rounded-md px-3 py-2 text-sm text-brand-700 hover:bg-brand-50">Back</Link>
         <Button onClick={() => window.print()}>Print / save as PDF</Button>

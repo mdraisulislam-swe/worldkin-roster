@@ -17,6 +17,7 @@ const KIND: Record<string, [IconName, PinTone]> = {
   waitlist_promoted: ['check-circle', 'green'],
   signup_cancelled: ['calendar', 'grey'],
   hours_verified: ['award', 'green'],
+  hours_corrected: ['award', 'amber'],
   feedback_new: ['heart', 'brand'],
   complaint_update: ['flag', 'amber'],
   org_status: ['shield-check', 'brand'],

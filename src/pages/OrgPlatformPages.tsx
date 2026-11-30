@@ -20,6 +20,7 @@ import { MEDIA_V2_LIVE, deleteAvatarsObject } from '../lib/media'
 import { Alert, Button, Card, Checkbox, EmptyState, ErrorState, Initials, LoadingState, PageHeader, Select, StatusBadge, Tabs, TextArea, TextField } from '../components/ui'
 import { TABLE } from '../lib/table'
 import { Icon } from '../components/Icon'
+import { SUSPENDED_STAFF_NOTE, staffLimited } from '../lib/attendance'
 import { OrgTrustBadge, OrgTrustNote } from '../components/OrgTrustBadge'
 
 const STATUS_FILTERS: { value: '' | ApplicationStatus; label: string }[] = [
@@ -38,13 +39,16 @@ export function OrgApplicationsPage() {
   const qc = useQueryClient()
   const [notice, setNotice] = useState<{ tone: 'success' | 'error' | 'info'; text: string } | null>(null)
   const opps = useQuery({ queryKey: ['org-opps', orgId], queryFn: () => getOrgOpportunities(orgId) })
-  const apps = useQuery({ queryKey: ['org-applications', orgId, opportunityId, status], queryFn: () => getOrgApplications(orgId, opportunityId, status) })
+  const { memberships } = useAuth()
+  const limited = staffLimited(memberships, orgId)
+  const apps = useQuery({ queryKey: ['org-applications', orgId, opportunityId, status], queryFn: () => getOrgApplications(orgId, opportunityId, status), enabled: !limited })
   const onDone = (text: string, tone: 'success' | 'info' = 'success') => { setNotice({ tone, text }); void qc.invalidateQueries({ queryKey: ['org-applications', orgId] }) }
   const onError = (e: unknown) => { setNotice({ tone: 'error', text: toAppError(e).message }); void apps.refetch() }
   const closedIds = new Set((opps.data ?? []).filter((o) => o.status === 'closed').map((o) => o.id))
   const oppOptions = (opps.data ?? []).filter((o) => includeClosed || o.status !== 'closed' || o.id === opportunityId)
   const visible = (apps.data ?? []).filter((a) => includeClosed || opportunityId || !closedIds.has(a.opportunity_id))
   const hiddenClosed = (apps.data?.length ?? 0) - visible.length
+  if (limited) return <><PageHeader title="Applicants & offers" /><Alert tone="warning">{SUSPENDED_STAFF_NOTE}</Alert></>
 
   return (
     <div className="flex flex-col gap-6 [&>*:first-child]:mb-0">

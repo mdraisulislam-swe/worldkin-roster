@@ -10,6 +10,7 @@ import { Alert, Button, CapacityMeter, Card, EmptyState, ErrorState, Initials, L
 import { TABLE } from '../lib/table'
 import { Icon } from '../components/Icon'
 import { useDialog } from '../components/dialog'
+import { ATTENDANCE_V2_LIVE, SUSPENDED_STAFF_NOTE, staffLimited } from '../lib/attendance'
 
 /**
  * Coordinator view of one shift: roster (minimal PII), capacity changes
@@ -19,7 +20,8 @@ import { useDialog } from '../components/dialog'
  */
 export function ShiftManagePage() {
   const { orgId = '', shiftId = '' } = useParams()
-  const { session } = useAuth()
+  const { session, memberships } = useAuth()
+  const limited = staffLimited(memberships, orgId)
   const qc = useQueryClient()
   const dialog = useDialog()
   const [notice, setNotice] = useState<{ tone: 'success' | 'error' | 'info'; text: string } | null>(null)
@@ -27,7 +29,7 @@ export function ShiftManagePage() {
   const now = useNow()
 
   const shift = useQuery({ queryKey: ['shift', shiftId], queryFn: () => getShift(shiftId) })
-  const roster = useQuery({ queryKey: ['roster', shiftId], queryFn: () => getRoster(shiftId) })
+  const roster = useQuery({ queryKey: ['roster', shiftId], queryFn: () => getRoster(shiftId), enabled: !limited })
   const refresh = () => {
     void qc.invalidateQueries({ queryKey: ['shift', shiftId] })
     void qc.invalidateQueries({ queryKey: ['roster', shiftId] })
@@ -113,7 +115,8 @@ export function ShiftManagePage() {
           <h2 id="roster-h" className="text-xl font-semibold">Roster &amp; attendance</h2>
           <p className="text-sm text-ink-500">Record who attended and verify their hours. Volunteers cannot record their own.</p>
         </div>
-        {roster.isPending && <LoadingState label="Loading roster" />}
+        {limited && <Alert tone="warning">{SUSPENDED_STAFF_NOTE}</Alert>}
+        {!limited && roster.isPending && <LoadingState label="Loading roster" />}
         {roster.isError && <ErrorState message={toAppError(roster.error).message} onRetry={() => roster.refetch()} />}
         {roster.data?.length === 0 && <EmptyState title="Nobody has signed up yet" />}
         {rows.length > 0 && (
@@ -137,6 +140,7 @@ export function ShiftManagePage() {
                         <StatusBadge status={r.status} />
                         {r.waitlist_position && <span className="ml-1 text-xs text-ink-500">#{r.waitlist_position}</span>}
                         {r.hours !== null && <span className="ml-1 text-xs text-ink-500">{Number(r.hours)}h</span>}
+                        {ATTENDANCE_V2_LIVE && r.status === 'attended' && r.hours === null && <span className="ml-1 text-xs font-medium text-amber-900">reversed by Worldkin</span>}
                       </td>
                       <td className={`${TABLE.td} ${TABLE.hideSm} whitespace-nowrap text-ink-500`}>{formatDateTime(r.joined_at)}</td>
                       <td className={`${TABLE.td} ${TABLE.fullSm}`}>
