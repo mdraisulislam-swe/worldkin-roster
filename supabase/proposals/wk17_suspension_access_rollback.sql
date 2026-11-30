@@ -1,5 +1,6 @@
 -- ====================================================================================================
--- ROLLBACK for wk17 (suspension access). NOT APPLIED. Restores the definitions from wk02 / wk04 / wk06.
+-- ROLLBACK for wk17 (suspension access). NOT APPLIED. Restores the definitions from wk18 / wk04 / wk06.
+-- wk18 (suspended person) stays in force.
 -- Records confirmed by administrators are KEPT: no participation record is changed or deleted.
 -- It REFUSES to run once a correction exists, because restoring the old totals would silently undo it and dropping the table
 -- would destroy history. The owner must then decide (for example, keep the table and the view, and roll back the rest).
@@ -26,53 +27,6 @@ alter policy participation_select on public.participation_records
 alter policy audit_logs_select on public.audit_logs
   using (public.is_platform_admin()
     or (org_id is not null and public.is_org_admin(org_id)));
-
-create or replace function public.is_org_member(p_org_id uuid)
-returns boolean
-language sql
-stable
-security definer
-set search_path = ''
-as $$
-  select exists (
-    select 1
-    from public.org_members m
-    where m.org_id = p_org_id
-      and m.user_id = (select auth.uid())
-  );
-$$;
-
-create or replace function public.is_org_admin(p_org_id uuid)
-returns boolean
-language sql
-stable
-security definer
-set search_path = ''
-as $$
-  select exists (
-    select 1
-    from public.org_members m
-    where m.org_id = p_org_id
-      and m.user_id = (select auth.uid())
-      and m.role = 'org_admin'
-  );
-$$;
-
-create or replace function public.shares_org_with(p_user_id uuid)
-returns boolean
-language sql
-stable
-security definer
-set search_path = ''
-as $$
-  select exists (
-    select 1
-    from public.org_members me
-    join public.org_members them on them.org_id = me.org_id
-    where me.user_id = (select auth.uid())
-      and them.user_id = p_user_id
-  );
-$$;
 
 create or replace function public.record_attendance(
   p_signup_id uuid,
@@ -108,9 +62,7 @@ begin
   select * into v_shift from public.shifts s where s.id = v_shift_id for update;
   select * into v_signup from public.signups g where g.id = p_signup_id for update;
 
-  if not exists (
-    select 1 from public.org_members m where m.org_id = v_signup.org_id and m.user_id = v_uid
-  ) then
+  if not public.is_org_member(v_signup.org_id) then
     raise exception 'WK_SIGNUP_NOT_FOUND' using errcode = 'P0002';
   end if;
   if v_signup.volunteer_id = v_uid then
@@ -180,9 +132,7 @@ begin
   end if;
 
   select * into v_shift from public.shifts s where s.id = p_shift_id for update;
-  if not found or not exists (
-    select 1 from public.org_members m where m.org_id = v_shift.org_id and m.user_id = v_uid
-  ) then
+  if not found or not public.is_org_member(v_shift.org_id) then
     raise exception 'WK_SHIFT_NOT_FOUND' using errcode = 'P0002';
   end if;
   if v_shift.status = 'cancelled' then
@@ -232,9 +182,7 @@ begin
   end if;
 
   select * into v_shift from public.shifts s where s.id = p_shift_id for update;
-  if not found or not exists (
-    select 1 from public.org_members m where m.org_id = v_shift.org_id and m.user_id = v_uid
-  ) then
+  if not found or not public.is_org_member(v_shift.org_id) then
     raise exception 'WK_SHIFT_NOT_FOUND' using errcode = 'P0002';
   end if;
   if v_shift.status = 'cancelled' then
@@ -286,9 +234,7 @@ begin
   select * into v_shift from public.shifts s where s.id = v_shift_id for update;
   select * into v_signup from public.signups g where g.id = p_signup_id for update;
 
-  v_is_staff := exists (
-    select 1 from public.org_members m where m.org_id = v_signup.org_id and m.user_id = v_uid
-  );
+  v_is_staff := public.is_org_member(v_signup.org_id);
   if v_signup.volunteer_id <> v_uid and not v_is_staff then
     -- Same error as "not found": do not reveal other people's signups.
     raise exception 'WK_SIGNUP_NOT_FOUND' using errcode = 'P0002';

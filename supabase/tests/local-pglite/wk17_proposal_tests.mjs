@@ -89,7 +89,9 @@ const g6 = await as('o1', `select public.review_application($1,'under_review',nu
 await setOrg('verified');
 await must(as('o1', `select public.revoke_offer($1,'x')`, [g2.rows[0] && val(g2)]), 'revoke baseline offer');
 
-// ---- apply wk17
+// ---- apply wk18 (suspended person, required first), then wk17
+const wk18 = 'begin;\n' + readFileSync(join(root, 'proposals', 'wk18_suspended_person_access.sql'), 'utf8') + '\ncommit;';
+await db.exec(wk18);
 await db.exec('begin;\n' + readFileSync(join(root, 'proposals', 'wk17_suspension_access.sql'), 'utf8') + '\ncommit;');
 check('P1', 'applying changes no row: earlier attendance is identical', val(await op(histSql, [s3])) === history);
 check('P2', 'grants, search_path and SECURITY DEFINER of every existing function unchanged', val(await op(grantsSql)) === grantsBefore);
@@ -350,6 +352,7 @@ check('B0', 'rollback refuses while corrections exist (no history is lost)', blo
 check('B0a', 'and changes nothing', val(await op(`select count(*)::int from public.attendance_corrections`)) === 5 && val(await op(`select count(*)::int from public.attendance_correction_notes`)) === 5 && (await as('admin', `select public.admin_attendance_history($1)`, [s3])).ok);
 // A database without corrections, with one confirmed record
 const { db: d2 } = await freshDb(join(root, 'migrations'));
+await d2.exec(wk18);
 const m2 = async () => (await d2.query(`select string_agg(x, ',' order by x) v from (select proname||md5(pg_get_functiondef(oid)) x from pg_proc where pronamespace='public'::regnamespace
   union all select policyname||md5(coalesce(qual,'')||coalesce(with_check,'')) from pg_policies where schemaname='public' union all select relname||relkind::text from pg_class where relnamespace='public'::regnamespace) q`)).rows[0].v;
 const g2s = async () => (await d2.query(grantsSql)).rows[0];

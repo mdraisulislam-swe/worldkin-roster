@@ -1,11 +1,10 @@
 -- ====================================================================================================
 -- PROPOSAL wk17 — suspension removes staff access; platform administrators resolve attendance
 -- STATUS: NOT APPLIED. Needs the owner's explicit approval before it is copied into supabase/migrations.
--- Rollback: supabase/proposals/wk17_suspension_access_rollback.sql (restores the previous definitions)
+-- Rollback: supabase/proposals/wk17_suspension_access_rollback.sql (returns to wk18)
 -- Tested locally only (PGlite): supabase/tests/local-pglite/wk17_proposal_tests.mjs
 --
--- 1. A SUSPENDED PERSON loses every organization permission (is_org_member / is_org_admin / shares_org_with).
---    They keep their own profile, applications, sign-ups and records.
+-- 1. A SUSPENDED PERSON: see wk18_suspended_person_access.sql (A2a). wk17 refuses to run without it.
 -- 2. While an ORGANIZATION IS SUSPENDED its staff cannot read applicants, rosters or attendance, send offers, decide
 --    applications or record attendance. They keep the organization page, the reason, private details and documents,
 --    and may still revoke offers and cancel shifts or sign-ups (these protect volunteers).
@@ -29,58 +28,13 @@
 -- Two new tables. No existing table or row is changed by this migration.
 -- ====================================================================================================
 
--- ---- 1. suspended person -----------------------------------------------------------------------------------------
-create or replace function public.is_org_member(p_org_id uuid)
-returns boolean
-language sql
-stable
-security definer
-set search_path = ''
-as $$
-  select exists (
-    select 1
-    from public.org_members m
-    where m.org_id = p_org_id
-      and m.user_id = (select auth.uid())
-      -- wk17: a suspended person keeps the membership row but not its access.
-      and exists (select 1 from public.profiles ap where ap.id = m.user_id and ap.suspended_at is null)
-  );
-$$;
-
-create or replace function public.is_org_admin(p_org_id uuid)
-returns boolean
-language sql
-stable
-security definer
-set search_path = ''
-as $$
-  select exists (
-    select 1
-    from public.org_members m
-    where m.org_id = p_org_id
-      and m.user_id = (select auth.uid())
-      and m.role = 'org_admin'
-      -- wk17: a suspended person keeps the membership row but not its access.
-      and exists (select 1 from public.profiles ap where ap.id = m.user_id and ap.suspended_at is null)
-  );
-$$;
-
-create or replace function public.shares_org_with(p_user_id uuid)
-returns boolean
-language sql
-stable
-security definer
-set search_path = ''
-as $$
-  select exists (
-    select 1
-    from public.org_members me
-    join public.org_members them on them.org_id = me.org_id
-    where me.user_id = (select auth.uid())
-      and them.user_id = p_user_id
-      -- wk17: not for a suspended caller.
-      and exists (select 1 from public.profiles ap where ap.id = me.user_id and ap.suspended_at is null)
-  );
+-- ---- 1. suspended person: moved to wk18, which must be applied first ---------------------------------------------------
+do $$
+begin
+  if position('suspended_at' in pg_get_functiondef('public.is_org_member(uuid)'::regprocedure)) = 0 then
+    raise exception 'WK17_REQUIRES_WK18: apply wk18_suspended_person_access.sql first';
+  end if;
+end;
 $$;
 
 -- ---- 2a. suspension history, read from the append-only audit log ---------------------------------------------------
