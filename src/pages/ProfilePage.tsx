@@ -8,6 +8,9 @@ import { getMyPhone, saveMyPhone, updateProfileFull, type ProfileExtra } from '.
 import { Alert, Button, Card, LoadingState, PageHeader, Select, TextArea, TextField } from '../components/ui'
 import { ImageUpload } from '../components/ImageUpload'
 import { Icon } from '../components/Icon'
+import { ProfileDetails } from '../components/ProfileDetails'
+import { PROFILE_V2_LIVE } from '../lib/profileDetails'
+import { COUNTRY_OPTIONS, countryName, isCountryCode } from '../lib/geo'
 import { BLOOD_GROUPS, MEDIA_V2_LIVE, getMyBloodGroup, isBloodGroup, removeImage, replaceImage, saveMyBloodGroup, showMediaCard } from '../lib/media'
 import { maskEmail } from '../lib/otp'
 
@@ -78,13 +81,15 @@ export function ProfilePage() {
             {/* Fields beyond the prototype: shared with organizations when you apply. */}
             <div className="grid gap-4 sm:grid-cols-2">
               <TextField label="Interests (optional)" name="interests" defaultValue={(p.interests ?? []).join(', ')} hint="Comma-separated, e.g. education, climate" error={errors.interests} />
-              <TextField label="Country code (optional)" name="country_code" defaultValue={profile.country_code ?? ''} maxLength={2} hint="2 letters, e.g. BD" error={errors.country_code} />
+              <Select label="Country (optional)" name="country_code" defaultValue={profile.country_code ?? ''} error={errors.country_code}
+                options={[{ value: '', label: 'Not set' }, ...(profile.country_code && !isCountryCode(profile.country_code) ? [{ value: profile.country_code, label: countryName(profile.country_code) }] : []), ...COUNTRY_OPTIONS]} />
             </div>
             <TextField label="Education (optional)" name="education" defaultValue={p.education ?? ''} error={errors.education} />
             <TextArea label="Experience (optional)" name="experience" defaultValue={p.experience ?? ''} error={errors.experience} />
             <div><Button type="submit" busy={busy}>Save profile</Button></div>
           </form>
         </Card>
+        {PROFILE_V2_LIVE && <div className="flex flex-col gap-4 lg:col-start-1"><ProfileDetails userId={uid} country={profile.country_code} /></div>}
         <div className="flex flex-col gap-4">
           <Card>
             <h2 className="mb-2 text-base font-semibold">Account</h2>
@@ -96,7 +101,7 @@ export function ProfilePage() {
               <li><Link className="text-brand-700 underline" to="/me/complaints">Private complaints</Link></li>
             </ul>
           </Card>
-          {showMediaCard(isPlatformAdmin) && <BloodGroupCard uid={uid} />}
+          {!PROFILE_V2_LIVE && showMediaCard(isPlatformAdmin) && <BloodGroupCard uid={uid} />}
         </div>
       </div>
     </div>

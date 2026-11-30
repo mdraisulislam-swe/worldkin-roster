@@ -45,6 +45,7 @@ export const WK_MESSAGES: Record<string, string> = {
   WK_APPEAL_NOT_FOUND: 'This appeal could not be found.',
   WK_APPEAL_OUTDATED: 'The decision has changed since this appeal was sent. Decline it, or wait for a new appeal.',
   WK_SHARE_NOT_FOUND: 'This link was already ended.',
+  WK_DONOR_INCOMPLETE: 'Save your country, region and a known blood group first.',
   WK_EVIDENCE_REQUIRED: 'Please describe the supporting evidence.',
   WK_CORRECTION_CONFLICT: 'The hours changed meanwhile. Reload and check the current value.',
   WK_CONFLICT_OF_INTEREST: 'You cannot review an organization you belong to.',

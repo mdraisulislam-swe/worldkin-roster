@@ -18,6 +18,8 @@ import { ImageUpload } from '../components/ImageUpload'
 import { CoverBand } from '../components/CoverBand'
 import { ApplicantSafety } from '../components/SafetyPanels'
 import { SAFETY_V2_LIVE } from '../lib/safety'
+import { ApplicantBackground } from '../components/ProfileDetails'
+import { PROFILE_V2_LIVE } from '../lib/profileDetails'
 import { MEDIA_V2_LIVE, removeImage, replaceImage, showMediaCard } from '../lib/media'
 import { Alert, Button, Card, Checkbox, EmptyState, ErrorState, Initials, LoadingState, PageHeader, Select, StatusBadge, Tabs, TextArea, TextField } from '../components/ui'
 import { TABLE } from '../lib/table'
@@ -170,6 +172,7 @@ function ApplicantRow({ a, onDone, onError }: { a: OrgApplication; onDone: (t: s
               {a.applicant_interests.length > 0 && <div><dt className="font-medium">Interests</dt><dd className="text-ink-700">{a.applicant_interests.join(', ')}</dd></div>}
               {a.applicant_availability && <div><dt className="font-medium">Availability</dt><dd className="text-ink-700">{a.applicant_availability}</dd></div>}
               {a.decision_reason && <div><dt className="font-medium">Rejection reason (shared with volunteer)</dt><dd className="text-ink-700">{a.decision_reason}</dd></div>}
+              {PROFILE_V2_LIVE && <ApplicantBackground applicationId={a.application_id} />}
               <p className="text-xs text-ink-500">Contact details are never shown here; they stay private to the volunteer.</p>
             </dl>
             <div className="flex flex-col gap-3">
