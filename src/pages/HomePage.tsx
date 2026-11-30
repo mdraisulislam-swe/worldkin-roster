@@ -6,6 +6,7 @@ import { useAuth } from '../auth/AuthProvider'
 import { CAUSE_LABELS, MODE_LABELS } from '../lib/format'
 import { COUNTRY_OPTIONS } from '../lib/geo'
 import { ORG_TYPE_LABELS, getPlatformStats, listOrganizations, searchOpportunities, type OrgCard } from '../lib/platform'
+import { TRUST_V2_LIVE } from '../lib/trust'
 import { useNow } from '../lib/useNow'
 import { CardSkeletons, CompensationBadge, OpportunityCardView } from '../components/cards'
 import { EmptyState } from '../components/ui'
@@ -55,7 +56,7 @@ export function HomePage() {
       <section aria-labelledby="stats-h">
         <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
           <h2 id="stats-h" className="text-2xl font-bold tracking-tight">Impact so far</h2>
-          <p className="text-xs text-ink-500">Live counts from the platform database{stats.data ? ` · ${Number(stats.data.verified_hours).toLocaleString()} verified volunteer hours` : ''}</p>
+          <p className="text-xs text-ink-500">{TRUST_V2_LIVE ? 'Live counts from the platform database' : 'Live counts from the platform database, including test and demo records'}{stats.data ? ` · ${Number(stats.data.verified_hours).toLocaleString()} verified volunteer hours` : ''}</p>
         </div>
         <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           {([

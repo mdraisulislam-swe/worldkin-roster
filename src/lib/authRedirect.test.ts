@@ -9,7 +9,7 @@ describe('email confirmation redirect', () => {
     expect(confirmationRedirectUrl(ORIGIN, '/opportunities/abc')).toBe(`${ORIGIN}/auth/confirmed?next=%2Fopportunities%2Fabc`)
   })
   it('never redirects off-site', () => {
-    for (const bad of ['https://evil.example', '//evil.example', '/\\evil.example', 'javascript:alert(1)', null, ''])
+    for (const bad of ['https://evil.example', '//evil.example', '/\\evil.example', 'javascript:alert(1)', '/\t/evil.example', '/\n/evil.example', '/\r\\evil.example', '\t//evil.example', null, ''])
       expect(safeNext(bad)).toBe('/me')
     expect(confirmationRedirectUrl(ORIGIN, '//evil.example')).toBe(`${ORIGIN}/auth/confirmed`)
   })

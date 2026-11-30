@@ -142,6 +142,8 @@ export function toAppError(err: unknown): AppError {
   if (code === 'otp_expired' || /token has expired or is invalid|otp.*(expired|invalid)/i.test(message)) return new AppError('That code is incorrect or has expired. Check the newest email, or request a new code.', 'AUTH_OTP_INVALID')
   if (/user already registered/i.test(message) || code === 'user_already_exists') return new AppError('An account with this email may already exist. Try signing in instead.', 'AUTH_EXISTS')
   if (status !== undefined && status >= 500) return new AppError('The service is temporarily unavailable. Please try again in a few minutes.', 'SERVICE_UNAVAILABLE', true)
+  // Anything else from the database (SQLSTATE or PostgREST code) may name tables or columns: never show its text.
+  if (code && /^(?:[0-9A-Z]{5}|PGRST\w+)$/.test(code)) return new AppError('Something went wrong. Please try again.', code, true)
   return new AppError(message || 'Something went wrong. Please try again.', code, true)
 }
 

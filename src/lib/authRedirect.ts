@@ -26,7 +26,9 @@ export function recoveryLandingPath(pathname: string, hash: string): string | nu
 
 /** Only same-site relative paths (prevents open redirects). */
 export function safeNext(next: string | null | undefined, fallback = '/me'): string {
-  return next && next.startsWith('/') && !next.startsWith('//') && !next.startsWith('/\\') ? next : fallback
+  // Browsers drop tabs and line breaks from a URL, so control characters could hide "//host".
+  // eslint-disable-next-line no-control-regex
+  return next && next.startsWith('/') && !/^\/[/\\]/.test(next) && !/[\u0000-\u001f\u007f]/.test(next) ? next : fallback
 }
 
 export function confirmationRedirectUrl(origin: string, next?: string | null): string {
