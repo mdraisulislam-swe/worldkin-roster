@@ -1,9 +1,11 @@
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useParams } from 'react-router'
 import { getAuditLog } from '../lib/api'
 import { toAppError } from '../lib/errors'
 import { formatDateTime } from '../lib/format'
 import { EmptyState, ErrorState, LoadingState, PageHeader } from '../components/ui'
+import { ShowMore } from '../components/ShowMore'
 
 /**
  * Append-only audit trail. Org admins see their organization's entries
@@ -12,11 +14,12 @@ import { EmptyState, ErrorState, LoadingState, PageHeader } from '../components/
  */
 export function AuditPage() {
   const { orgId } = useParams()
-  const q = useQuery({ queryKey: ['audit', orgId ?? 'all'], queryFn: () => getAuditLog(orgId) })
+  const [limit, setLimit] = useState(100)
+  const q = useQuery({ queryKey: ['audit', orgId ?? 'all', limit], queryFn: () => getAuditLog(orgId, limit), placeholderData: (old) => old })
   return (
     <>
       <PageHeader title="Audit log" subtitle={orgId ? 'Every change to this organization’s data, with who made it.' : 'Platform-wide change history.'} />
-      <p className="mb-4 text-sm text-ink-500">Latest 100 changes. Entries cannot be edited or deleted. "operator" means a change made directly by the platform owner.</p>
+      <p className="mb-4 text-sm text-ink-500">Newest first. Entries cannot be edited or deleted. "operator" means a change made directly by the platform owner.</p>
       {q.isPending && <LoadingState />}
       {q.isError && <ErrorState message={toAppError(q.error).message} onRetry={() => q.refetch()} />}
       {q.data?.length === 0 && <EmptyState title="No audit entries yet" />}
@@ -41,6 +44,7 @@ export function AuditPage() {
           </table>
         </div>
       )}
+      <ShowMore count={q.data?.length} limit={limit} busy={q.isPlaceholderData} onMore={setLimit} />
     </>
   )
 }

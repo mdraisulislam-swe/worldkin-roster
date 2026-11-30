@@ -14,6 +14,9 @@ import { useDialog } from '../components/dialog'
 import { DocLink } from './OrgPlatformPages'
 import { Alert, Button, Card, EmptyState, ErrorState, Initials, LoadingState, PageHeader, Stat, StatusBadge, Tabs, TextField } from '../components/ui'
 import { TABLE } from '../lib/table'
+import { ShowMore } from '../components/ShowMore'
+import { EscalateCase } from '../components/EscalateCase'
+import { isInvolved } from '../lib/moderation'
 
 
 type Notice = { tone: 'success' | 'error'; text: string } | null
@@ -124,7 +127,7 @@ export function AdminUsersPage() {
   const q = useQuery({ queryKey: ['admin-users', query, page], queryFn: () => getAdminUsers(query, page) })
   const susp = useMutation({
     mutationFn: (v: { id: string; suspend: boolean; reason: string | null }) => setSuspension(v.id, v.suspend, v.reason),
-    onSuccess: (_r, v) => { setNotice({ tone: 'success', text: v.suspend ? 'User suspended and notified.' : 'Suspension lifted.' }); void qc.invalidateQueries({ queryKey: ['admin-users'] }) },
+    onSuccess: (_r, v) => { setNotice({ tone: 'success', text: v.suspend ? 'User suspended and notified.' : 'Suspension lifted.' }); void qc.invalidateQueries({ queryKey: ['admin-users'] }); void qc.invalidateQueries({ queryKey: ['admin-overview'] }) },
     onError: (e) => setNotice({ tone: 'error', text: toAppError(e).message }),
   })
   const total = Number(q.data?.[0]?.total_count ?? 0)
@@ -155,7 +158,9 @@ export function AdminUsersPage() {
                   <td className={TABLE.td}>{u.platform_role === 'platform_admin' ? <StatusBadge status="platform admin" /> : u.suspended_at ? <><StatusBadge status="suspended" /><span className="block text-xs text-ink-500">{u.suspended_reason}</span></> : <StatusBadge status="active" />}</td>
                   <td className={`${TABLE.td} ${TABLE.fullSm} md:text-right`}>
                     {u.platform_role !== 'platform_admin' && u.user_id !== session?.user.id && (u.suspended_at ? (
-                      <Button size="sm" variant="secondary" busy={susp.isPending && susp.variables?.id === u.user_id} onClick={() => susp.mutate({ id: u.user_id, suspend: false, reason: null })}>Lift suspension</Button>
+                      <Button size="sm" variant="secondary" busy={susp.isPending && susp.variables?.id === u.user_id} onClick={async () => {
+                        if (await dialog.confirm({ title: `Lift the suspension of ${u.full_name}?`, message: 'The person can use the platform again and is notified.', confirmLabel: 'Lift suspension' })) susp.mutate({ id: u.user_id, suspend: false, reason: null })
+                      }}>Lift suspension</Button>
                     ) : (
                       <Button size="sm" variant="danger" busy={susp.isPending && susp.variables?.id === u.user_id} onClick={async () => {
                         const reason = await dialog.prompt({ title: `Suspend ${u.full_name}?`, label: 'Reason (shown to the user)', confirmLabel: 'Suspend', danger: true })
@@ -182,14 +187,17 @@ export function AdminUsersPage() {
 }
 
 export function AdminOpportunitiesPage() {
+  const { session, memberships } = useAuth()
+  const mine = new Set(memberships.map((m) => m.organization?.slug ?? ''))
   const qc = useQueryClient()
   const dialog = useDialog()
   const [status, setStatus] = useState<'published' | 'closed'>('published')
   const [notice, setNotice] = useState<Notice>(null)
-  const q = useQuery({ queryKey: ['admin-opps', status], queryFn: () => getOpportunitiesForModeration(status) })
+  const [limit, setLimit] = useState(100)
+  const q = useQuery({ queryKey: ['admin-opps', status, limit], queryFn: () => getOpportunitiesForModeration(status, limit) })
   const mod = useMutation({
     mutationFn: (v: { id: string; reason: string }) => moderateOpportunity(v.id, v.reason),
-    onSuccess: () => { setNotice({ tone: 'success', text: 'Opportunity closed; the organization was notified with your reason.' }); void qc.invalidateQueries({ queryKey: ['admin-opps'] }) },
+    onSuccess: () => { setNotice({ tone: 'success', text: 'Opportunity closed; the organization was notified with your reason.' }); void qc.invalidateQueries({ queryKey: ['admin-opps'] }); void qc.invalidateQueries({ queryKey: ['admin-overview'] }) },
     onError: (e) => setNotice({ tone: 'error', text: toAppError(e).message }),
   })
   return (
@@ -209,13 +217,14 @@ export function AdminOpportunitiesPage() {
               <p className="text-sm text-ink-500">{o.organizations?.name} · {COMPENSATION_LABELS[o.compensation_type]}{o.published_at ? ` · published ${formatDateTime(o.published_at)}` : ''}</p>
               {o.moderation_reason && <p className="text-sm text-rose-800">Moderated: {o.moderation_reason}</p>}
             </div>
-            {o.status === 'published' && <Button size="sm" variant="danger" busy={mod.isPending && mod.variables?.id === o.id} onClick={async () => {
+            {o.status === 'published' && isInvolved(session?.user.id, mine, { slug: o.organizations?.slug }) ? <EscalateCase kind="listing" id={o.id} /> : o.status === 'published' && <Button size="sm" variant="danger" busy={mod.isPending && mod.variables?.id === o.id} onClick={async () => {
               const reason = await dialog.prompt({ title: `Close “${o.title}”?`, label: 'Reason (shown to the organization and on the listing)', confirmLabel: 'Close listing', danger: true })
               if (reason) mod.mutate({ id: o.id, reason })
             }}>Close listing</Button>}
           </Card></li>
         ))}
       </ul>
+      <ShowMore count={q.data?.length} limit={limit} onMore={setLimit} />
     </div>
   )
 }
@@ -223,14 +232,17 @@ export function AdminOpportunitiesPage() {
 const COMPLAINT_NEXT: Record<ComplaintStatus, ComplaintStatus[]> = { open: ['in_review', 'resolved', 'dismissed'], in_review: ['resolved', 'dismissed'], resolved: [], dismissed: [] }
 
 export function AdminComplaintsPage() {
+  const { session, memberships } = useAuth()
+  const mine = new Set(memberships.map((m) => m.organization?.slug ?? ''))
   const qc = useQueryClient()
   const dialog = useDialog()
   const [status, setStatus] = useState<ComplaintStatus | ''>('open')
   const [notice, setNotice] = useState<Notice>(null)
-  const q = useQuery({ queryKey: ['admin-complaints', status], queryFn: () => getAllComplaints(status || undefined) })
+  const [limit, setLimit] = useState(100)
+  const q = useQuery({ queryKey: ['admin-complaints', status, limit], queryFn: () => getAllComplaints(status || undefined, limit) })
   const respond = useMutation({
     mutationFn: (v: { id: string; status: ComplaintStatus; response: string | null }) => respondComplaint(v.id, v.status, v.response),
-    onSuccess: () => { setNotice({ tone: 'success', text: 'Complaint updated; the reporter was notified.' }); void qc.invalidateQueries({ queryKey: ['admin-complaints'] }) },
+    onSuccess: () => { setNotice({ tone: 'success', text: 'Complaint updated; the reporter was notified.' }); void qc.invalidateQueries({ queryKey: ['admin-complaints'] }); void qc.invalidateQueries({ queryKey: ['admin-overview'] }) },
     onError: (e) => setNotice({ tone: 'error', text: toAppError(e).message }),
   })
   return (
@@ -254,7 +266,7 @@ export function AdminComplaintsPage() {
             </div>
             <p className="mt-2 whitespace-pre-line text-sm text-ink-700">{c.description}</p>
             {c.admin_response && <p className="mt-2 rounded-md bg-brand-50 p-2 text-sm"><span className="font-medium">Response:</span> {c.admin_response}</p>}
-            {COMPLAINT_NEXT[c.status].length > 0 && (
+            {COMPLAINT_NEXT[c.status].length > 0 && (isInvolved(session?.user.id, mine, { person: c.reporter_id, slug: c.organizations?.slug ?? c.opportunities?.organizations?.slug }) ? <EscalateCase kind="complaint" id={c.id} /> : (
               <div className="mt-3 flex flex-wrap gap-2">
                 {COMPLAINT_NEXT[c.status].map((s) => (
                   <Button key={s} size="sm" variant={s === 'dismissed' ? 'secondary' : s === 'resolved' ? 'primary' : 'ghost'} busy={respond.isPending && respond.variables?.id === c.id}
@@ -265,22 +277,26 @@ export function AdminComplaintsPage() {
                     }}>{s === 'in_review' ? 'Start review' : s === 'resolved' ? 'Resolve' : 'Dismiss'}</Button>
                 ))}
               </div>
-            )}
+            ))}
           </Card></li>
         ))}
       </ul>
+      <ShowMore count={q.data?.length} limit={limit} onMore={setLimit} />
     </div>
   )
 }
 
 export function AdminFeedbackPage() {
+  const { session, memberships } = useAuth()
+  const mine = new Set(memberships.map((m) => m.organization?.slug ?? ''))
   const qc = useQueryClient()
   const dialog = useDialog()
   const [notice, setNotice] = useState<Notice>(null)
-  const q = useQuery({ queryKey: ['admin-feedback'], queryFn: getAllFeedback })
+  const [limit, setLimit] = useState(100)
+  const q = useQuery({ queryKey: ['admin-feedback', limit], queryFn: () => getAllFeedback(limit) })
   const mod = useMutation({
     mutationFn: (v: { id: string; status: 'published' | 'hidden'; reason: string | null }) => moderateFeedback(v.id, v.status, v.reason),
-    onSuccess: (_r, v) => { setNotice({ tone: 'success', text: v.status === 'hidden' ? 'Feedback hidden from public pages.' : 'Feedback restored.' }); void qc.invalidateQueries({ queryKey: ['admin-feedback'] }) },
+    onSuccess: (_r, v) => { setNotice({ tone: 'success', text: v.status === 'hidden' ? 'Feedback hidden from public pages.' : 'Feedback restored.' }); void qc.invalidateQueries({ queryKey: ['admin-feedback'] }); void qc.invalidateQueries({ queryKey: ['admin-overview'] }) },
     onError: (e) => setNotice({ tone: 'error', text: toAppError(e).message }),
   })
   return (
@@ -301,16 +317,17 @@ export function AdminFeedbackPage() {
             </div>
             <div className="flex items-center gap-2">
               <StatusBadge status={f.status} />
-              {f.status === 'published'
+              {isInvolved(session?.user.id, mine, { person: f.volunteer_id, slug: f.organizations?.slug }) ? <EscalateCase kind="review" id={f.id} /> : f.status === 'published'
                 ? <Button size="sm" variant="danger" busy={mod.isPending && mod.variables?.id === f.id} onClick={async () => {
                     const reason = await dialog.prompt({ title: 'Hide this feedback?', label: 'Reason (internal)', confirmLabel: 'Hide', danger: true })
                     if (reason) mod.mutate({ id: f.id, status: 'hidden', reason })
                   }}>Hide</Button>
-                : <Button size="sm" variant="secondary" busy={mod.isPending && mod.variables?.id === f.id} onClick={() => mod.mutate({ id: f.id, status: 'published', reason: null })}>Restore</Button>}
+                : <Button size="sm" variant="secondary" busy={mod.isPending && mod.variables?.id === f.id} onClick={async () => { if (await dialog.confirm({ title: 'Restore this feedback?', message: 'It becomes public again.', confirmLabel: 'Restore' })) mod.mutate({ id: f.id, status: 'published', reason: null }) }}>Restore</Button>}
             </div>
           </Card></li>
         ))}
       </ul>
+      <ShowMore count={q.data?.length} limit={limit} onMore={setLimit} />
     </div>
   )
 }

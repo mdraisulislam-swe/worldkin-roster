@@ -260,7 +260,7 @@ export async function getAuditLog(orgId?: string, limit = 100) {
 
 // ------------------------------------------------------------------ platform admin
 export async function getOrganizationsForReview(status?: Enums<'org_status'>) {
-  let q = db().from('organizations').select('*').order('created_at', { ascending: false })
+  let q = db().from('organizations').select('*').order('created_at', { ascending: status === 'pending' }) // waiting: oldest first
   if (status) q = q.eq('status', status)
   return unwrap(await q)
 }

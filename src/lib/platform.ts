@@ -10,6 +10,7 @@ import { AppError, toAppError } from './errors'
 import type { Enums } from './database.types'
 import { cleanImage } from './imageClean'
 import { TRUST_V2_LIVE } from './trust'
+import { MODERATION_V2_LIVE } from './moderation'
 
 // ------------------------------------------------------------------ enums
 export const COMPENSATION_TYPES = ['voluntary', 'stipend', 'paid'] as const
@@ -168,13 +169,13 @@ export async function uploadImage(ownerFolder: string, original: File): Promise<
 // ------------------------------------------------------------------ organizations (staff)
 export type OrgPrivate = {
   org_id: string; address: string | null; registration_id: string | null; representative_name: string | null
-  representative_role: string | null; verification_docs: string[]
+  representative_role: string | null; verification_docs: string[]; updated_at?: string
 }
 export async function getOrgPrivate(orgId: string) {
   const list = await rows<OrgPrivate>(raw().from('organization_private').select('*').eq('org_id', orgId).limit(1))
   return list[0] ?? null
 }
-export const saveOrgPrivate = (orgId: string, v: Partial<Omit<OrgPrivate, 'org_id' | 'verification_docs'>>) => saveOwnRow('organization_private', 'org_id', orgId, v)
+export const saveOrgPrivate = (orgId: string, v: Partial<Omit<OrgPrivate, 'org_id' | 'verification_docs' | 'updated_at'>>) => saveOwnRow('organization_private', 'org_id', orgId, v)
 export async function updateOrganizationPublic(orgId: string, v: Record<string, unknown>) {
   const { data, error } = await raw().from('organizations').update(v).eq('id', orgId).select('id')
   if (error) throw toAppError(error)
@@ -279,14 +280,15 @@ export const submitFeedback = (participationId: string, rating: number, comment:
 export type Complaint = {
   id: string; reporter_id: string; org_id: string | null; opportunity_id: string | null; subject: string; description: string
   status: ComplaintStatus; admin_response: string | null; handled_at: string | null; created_at: string
-  reporter?: { full_name: string } | null; organizations?: { name: string } | null; opportunities?: { title: string } | null
+  reporter?: { full_name: string } | null; organizations?: { name: string; slug?: string } | null; opportunities?: { title: string; organizations?: { slug: string } | null } | null
 }
 export const submitComplaint = (subject: string, description: string, orgId?: string | null, opportunityId?: string | null) =>
   call<string>('submit_complaint', { p_subject: subject, p_description: description, p_org_id: orgId ?? null, p_opportunity_id: opportunityId ?? null })
 export const getMyComplaints = (userId: string) =>
   rows<Complaint>(raw().from('complaints').select('*, organizations(name), opportunities(title)').eq('reporter_id', userId).order('created_at', { ascending: false }).limit(50))
-export const getAllComplaints = (status?: ComplaintStatus) => {
-  let q = raw().from('complaints').select('*, reporter:profiles!complaints_reporter_id_fkey(full_name), organizations(name), opportunities(title)').order('created_at', { ascending: false }).limit(100)
+/** Waiting complaints: oldest first, so that new ones can never push an older one out of the list. */
+export const getAllComplaints = (status?: ComplaintStatus, limit = 100) => {
+  let q = raw().from('complaints').select('*, reporter:profiles!complaints_reporter_id_fkey(full_name), ' + (MODERATION_V2_LIVE ? 'organizations(name, slug), opportunities(title, organizations(slug))' : 'organizations(name), opportunities(title)')).order('created_at', { ascending: status === 'open' || status === 'in_review' }).limit(limit)
   if (status) q = q.eq('status', status)
   return rows<Complaint>(q)
 }
@@ -322,11 +324,11 @@ export const getAdminUsers = (query: string, page = 1) => call<AdminUser[]>('adm
 export const setSuspension = (userId: string, suspend: boolean, reason: string | null) =>
   call<null>('admin_set_suspension', { p_user_id: userId, p_suspend: suspend, p_reason: reason })
 export const moderateOpportunity = (id: string, reason: string) => call<null>('admin_moderate_opportunity', { p_opportunity_id: id, p_reason: reason })
-export type AdminFeedback = { id: string; rating: number; comment: string | null; status: 'published' | 'hidden'; created_at: string; organizations: { name: string } | null; opportunities: { title: string } | null; profiles: { full_name: string } | null }
-export const getAllFeedback = () =>
-  rows<AdminFeedback>(raw().from('feedback').select('id, rating, comment, status, created_at, organizations(name), opportunities(title), profiles!feedback_volunteer_id_fkey(full_name)').order('created_at', { ascending: false }).limit(100))
+export type AdminFeedback = { id: string; rating: number; comment: string | null; status: 'published' | 'hidden'; created_at: string; volunteer_id?: string; organizations: { name: string; slug?: string } | null; opportunities: { title: string } | null; profiles: { full_name: string } | null }
+export const getAllFeedback = (limit = 100) =>
+  rows<AdminFeedback>(raw().from('feedback').select('id, rating, comment, status, created_at, ' + (MODERATION_V2_LIVE ? 'volunteer_id, organizations(name, slug)' : 'organizations(name)') + ', opportunities(title), profiles!feedback_volunteer_id_fkey(full_name)').order('created_at', { ascending: false }).limit(limit))
 export const moderateFeedback = (id: string, status: 'published' | 'hidden', reason: string | null) =>
   call<null>('moderate_feedback', { p_feedback_id: id, p_status: status, p_reason: reason })
 export type AdminOpportunity = { id: string; title: string; status: Enums<'opportunity_status'>; published_at: string | null; compensation_type: CompensationType; moderation_reason: string | null; organizations: { name: string; slug: string } | null }
-export const getOpportunitiesForModeration = (status: Enums<'opportunity_status'> = 'published') =>
-  rows<AdminOpportunity>(raw().from('opportunities').select('id, title, status, published_at, compensation_type, moderation_reason, organizations(name, slug)').eq('status', status).order('published_at', { ascending: false }).limit(100))
+export const getOpportunitiesForModeration = (status: Enums<'opportunity_status'> = 'published', limit = 100) =>
+  rows<AdminOpportunity>(raw().from('opportunities').select('id, title, status, published_at, compensation_type, moderation_reason, organizations(name, slug)').eq('status', status).order('published_at', { ascending: false }).limit(limit))

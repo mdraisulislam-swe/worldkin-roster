@@ -10,6 +10,8 @@ import { useDialog } from '../components/dialog'
 import { OrgVerificationDetails } from './AdminPlatformPages'
 import { OrgTrustAdmin } from '../components/OrgTrustAdmin'
 import { TRUST_V2_LIVE } from '../lib/trust'
+import { REVIEW_V2_LIVE, reviewAsSeen, seenVersion, type SeenVersion } from '../lib/reviewVersion'
+import type { OrgPrivate } from '../lib/platform'
 
 type Decision = Enums<'org_status'>
 /** Mirrors the database state machine (review_organization). */
@@ -31,9 +33,13 @@ export function AdminPage() {
   const [notice, setNotice] = useState<{ tone: 'success' | 'error'; text: string } | null>(null)
   const orgs = useQuery({ queryKey: ['admin-orgs', filter], queryFn: () => getOrganizationsForReview(filter || undefined) })
   const review = useMutation({
-    mutationFn: (v: { orgId: string; decision: Decision; reason?: string }) => reviewOrganization(v.orgId, v.decision, v.reason),
-    onSuccess: (_r, v) => { setNotice({ tone: 'success', text: `Organization ${v.decision}.` }); void qc.invalidateQueries({ queryKey: ['admin-orgs'] }) },
-    onError: (err) => setNotice({ tone: 'error', text: toAppError(err).message }),
+    mutationFn: async (v: { orgId: string; decision: Decision; reason?: string; seen?: SeenVersion }) => { if (REVIEW_V2_LIVE) await reviewAsSeen(v.orgId, v.decision, v.reason, v.seen!); else await reviewOrganization(v.orgId, v.decision, v.reason) },
+    onSuccess: (_r, v) => { setNotice({ tone: 'success', text: `Organization ${v.decision}.` }); void qc.invalidateQueries({ queryKey: ['admin-orgs'] }); void qc.invalidateQueries({ queryKey: ['admin-overview'] }) },
+    onError: (err, v) => {
+      const e = toAppError(err)
+      setNotice({ tone: 'error', text: e.message })
+      if (e.code === 'WK_REVIEW_CHANGED') { void qc.invalidateQueries({ queryKey: ['admin-orgs'] }); void qc.invalidateQueries({ queryKey: ['org-private', v.orgId] }) }
+    },
   })
   const memberOf = new Set(memberships.map((m) => m.org_id))
 
@@ -84,12 +90,15 @@ export function AdminPage() {
                     <Button key={a.to} size="sm" variant={a.variant} busy={review.isPending && review.variables?.orgId === o.id}
                       onClick={async () => {
                         let reason: string | undefined
+                        // Taken before the question, so that a reload behind it does not count as read.
+                        const seen = REVIEW_V2_LIVE ? seenVersion(o.updated_at, qc.getQueryData<OrgPrivate | null>(['org-private', o.id])) : undefined
+                        if (REVIEW_V2_LIVE && !seen) return setNotice({ tone: 'error', text: 'Wait until the private details are shown, then decide.' })
                         if (a.reason) {
                           const r = await dialog.prompt({ title: `${a.label} ${o.name}?`, label: 'Reason (visible to its admins)', confirmLabel: a.label, danger: a.variant === 'danger' })
                           if (!r) return
                           reason = r
                         } else if (!(await dialog.confirm({ title: `${a.label} ${o.name}?`, confirmLabel: a.label }))) return
-                        review.mutate({ orgId: o.id, decision: a.to, reason })
+                        review.mutate({ orgId: o.id, decision: a.to, reason, seen: seen ?? undefined })
                       }}>
                       {a.label}
                     </Button>
