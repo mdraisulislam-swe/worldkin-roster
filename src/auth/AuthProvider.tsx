@@ -6,7 +6,7 @@ import type { Enums, Tables } from '../lib/database.types'
 import { confirmationRedirectUrl } from '../lib/authRedirect'
 import { isExistingAccountSignup } from '../lib/otp'
 import { queryClient } from '../lib/queryClient'
-import { SIGN_OUT_NOTICE, leftUser, signOutSafely } from '../lib/session'
+import { SIGN_OUT_NOTICE, ifStillCurrent, leftUser, signOutSafely } from '../lib/session'
 import { Alert } from '../components/ui'
 
 /** UI routing hint only; never trusted for authorization (roles live in the database). */
@@ -54,6 +54,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (leftUser(userId.current, next)) {
       queryClient.clear()
       setEpoch((n) => n + 1)
+      setProfile(null)
+      setMemberships([])
     }
     if (next !== userId.current) setSignOutNotice(null)
     userId.current = next
@@ -61,16 +63,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const loadUserData = useCallback(async (s: Session | null) => {
-    if (!supabase || !s) {
-      setProfile(null)
-      setMemberships([])
-      return
-    }
+    // adoptSession already cleared the previous person's data.
+    if (!supabase || !s) return
     const uid = s.user.id
-    const [p, m] = await Promise.all([
+    const loaded = await ifStillCurrent(uid, () => userId.current, Promise.all([
       supabase.from('profiles').select('*').eq('id', uid).maybeSingle(),
       supabase.from('org_members').select('org_id, role, organizations(name, slug, status)').eq('user_id', uid),
-    ])
+    ]))
+    if (!loaded) return
+    const [p, m] = loaded
     setProfile(unwrap(p))
     setMemberships(
       (unwrap(m) ?? []).map((r) => ({ org_id: r.org_id, role: r.role, organization: r.organizations ?? null })),

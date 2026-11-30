@@ -45,3 +45,14 @@ export const SIGN_OUT_NOTICE: Record<Exclude<SignOutResult, 'everywhere'>, strin
 export function leftUser(prev: string | null, next: string | null): boolean {
   return prev !== null && prev !== next
 }
+
+/** Waits for one person's data; null when someone else (or nobody) is signed in by then, even if it failed. */
+export async function ifStillCurrent<T>(userId: string, current: () => string | null, work: PromiseLike<T>): Promise<T | null> {
+  try {
+    const result = await work
+    return current() === userId ? result : null
+  } catch (err) {
+    if (current() !== userId) return null
+    throw err
+  }
+}

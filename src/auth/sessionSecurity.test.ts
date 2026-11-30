@@ -4,7 +4,7 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createClient } from '@supabase/supabase-js'
-import { leftUser, signOutSafely } from '../lib/session'
+import { ifStillCurrent, leftUser, signOutSafely } from '../lib/session'
 import { recovery, trackRecovery } from '../lib/recovery'
 
 const b64 = (o: unknown) => btoa(JSON.stringify(o)).replace(/=+$/, '').replaceAll('+', '-').replaceAll('/', '_')
@@ -80,6 +80,25 @@ describe('who left (A6)', () => {
     expect(leftUser(null, 'a')).toBe(false)
     expect(leftUser('a', 'a')).toBe(false)
     expect(leftUser(null, null)).toBe(false)
+  })
+})
+
+describe('late profile load (A13)', () => {
+  const late = async (after: string | null, fail = false) => {
+    let current: string | null = 'a'
+    let finish = () => {}
+    const work = new Promise<string>((ok, bad) => { finish = () => (fail ? bad(new Error('x')) : ok('data of a')) })
+    const result = ifStillCurrent('a', () => current, work)
+    current = after
+    finish()
+    return result
+  }
+  it('is used while the same person is signed in', async () => expect(await late('a')).toBe('data of a'))
+  it('is ignored after sign-out', async () => expect(await late(null)).toBeNull())
+  it('is ignored after another person signs in', async () => expect(await late('b')).toBeNull())
+  it('a failure is reported only to the person it belongs to', async () => {
+    await expect(late('a', true)).rejects.toThrow('x')
+    expect(await late('b', true)).toBeNull()
   })
 })
 
