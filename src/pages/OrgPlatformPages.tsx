@@ -5,7 +5,7 @@ import { useAuth } from '../auth/AuthProvider'
 import { getOpportunityShifts, getOrgOpportunities } from '../lib/api'
 import {
   APPLICATION_STATUS_LABELS, ORG_TYPES, ORG_TYPE_LABELS, getOrgApplications, getOrgPrivate, getOrganizationFull, reviewApplication,
-  revokeOffer, saveOrgPrivate, sendOffer, signedDocUrl, updateOrganizationPublic, uploadImage, uploadVerificationDoc,
+  revokeOffer, saveOrgPrivate, sendOffer, signedDocUrl, updateOrganizationPublic, uploadVerificationDoc,
   type ApplicationStatus, type OrgApplication,
 } from '../lib/platform'
 import { toAppError } from '../lib/errors'
@@ -16,7 +16,7 @@ import { useDialog } from '../components/dialog'
 import { OrgLogo } from '../components/cards'
 import { ImageUpload } from '../components/ImageUpload'
 import { CoverBand } from '../components/CoverBand'
-import { MEDIA_V2_LIVE, deleteAvatarsObject } from '../lib/media'
+import { MEDIA_V2_LIVE, removeImage, replaceImage, showMediaCard } from '../lib/media'
 import { Alert, Button, Card, Checkbox, EmptyState, ErrorState, Initials, LoadingState, PageHeader, Select, StatusBadge, Tabs, TextArea, TextField } from '../components/ui'
 import { TABLE } from '../lib/table'
 import { Icon } from '../components/Icon'
@@ -220,7 +220,7 @@ function ApplicantRow({ a, onDone, onError }: { a: OrgApplication; onDone: (t: s
 /** Organization profile, contact details, logo and private verification documents (org admins). */
 export function OrgSettingsPage() {
   const { orgId = '' } = useParams()
-  const { refresh } = useAuth()
+  const { refresh, isPlatformAdmin } = useAuth()
   const qc = useQueryClient()
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [notice, setNotice] = useState<{ tone: 'success' | 'error'; text: string } | null>(null)
@@ -254,37 +254,25 @@ export function OrgSettingsPage() {
     }
   }
   // Branding images go to the organization's folder in the public avatars bucket (org admins only, by storage policy).
-  async function saveBrand(kind: 'logo_url' | 'cover_url', file: File) {
-    const old = kind === 'logo_url' ? o?.logo_url : o?.cover_url
-    const url = await uploadImage(orgId, file)
-    await updateOrganizationPublic(orgId, { [kind]: url })
-    reload()
-    if (old && old !== url) void deleteAvatarsObject(old)
-  }
-  async function removeBrand(kind: 'logo_url' | 'cover_url') {
-    const old = kind === 'logo_url' ? o?.logo_url : o?.cover_url
-    await updateOrganizationPublic(orgId, { [kind]: null })
-    reload()
-    void deleteAvatarsObject(old)
-  }
-  async function upload(kind: 'logo' | 'doc', file: File | undefined) {
+  const brand = (kind: 'logo_url' | 'cover_url') => ({
+    folder: orgId, kind: 'shared' as const, old: kind === 'logo_url' ? o?.logo_url : o?.cover_url,
+    link: async (url: string | null) => { await updateOrganizationPublic(orgId, { [kind]: url }); reload() },
+  })
+  const saveBrand = (kind: 'logo_url' | 'cover_url', file: File) => replaceImage(file, brand(kind))
+  const removeBrand = (kind: 'logo_url' | 'cover_url') => removeImage(brand(kind))
+  async function uploadDoc(file: File | undefined) {
     if (!file) return
     setNotice(null)
     try {
-      if (kind === 'logo') {
-        const url = await uploadImage(orgId, file)
-        await updateOrganizationPublic(orgId, { logo_url: url })
-      } else {
-        const docs = priv.data?.verification_docs ?? []
-        if (docs.length >= 5) throw new Error('At most 5 documents.')
-        const path = await uploadVerificationDoc(orgId, file)
-        await saveOrgPrivate(orgId, {
-          address: priv.data?.address ?? null, registration_id: priv.data?.registration_id ?? null,
-          representative_name: priv.data?.representative_name ?? null, representative_role: priv.data?.representative_role ?? null,
-          verification_docs: [...docs, path],
-        })
-      }
-      setNotice({ tone: 'success', text: kind === 'logo' ? 'Logo updated.' : 'Document uploaded. Platform administrators can now review it.' }); reload()
+      const docs = priv.data?.verification_docs ?? []
+      if (docs.length >= 5) throw new Error('At most 5 documents.')
+      const path = await uploadVerificationDoc(orgId, file)
+      await saveOrgPrivate(orgId, {
+        address: priv.data?.address ?? null, registration_id: priv.data?.registration_id ?? null,
+        representative_name: priv.data?.representative_name ?? null, representative_role: priv.data?.representative_role ?? null,
+        verification_docs: [...docs, path],
+      })
+      setNotice({ tone: 'success', text: 'Document uploaded. Platform administrators can now review it.' }); reload()
     } catch (err) {
       setNotice({ tone: 'error', text: toAppError(err).message })
     }
@@ -347,7 +335,7 @@ export function OrgSettingsPage() {
             <ImageUpload label="Logo" shape="square" url={o.logo_url} onSave={(f) => saveBrand('logo_url', f)} onRemove={() => removeBrand('logo_url')}
               fallback={<OrgLogo name={o.name} url={null} size={80} />} />
           </Card>
-          <Card>
+          {showMediaCard(isPlatformAdmin) && <Card>
             <h2 className="mb-2 text-base font-semibold">Cover banner</h2>
             {MEDIA_V2_LIVE ? (
               <ImageUpload label="Banner" shape="banner" url={o.cover_url} onSave={(f) => saveBrand('cover_url', f)} onRemove={() => removeBrand('cover_url')}
@@ -358,7 +346,7 @@ export function OrgSettingsPage() {
                 <p className="mt-2 text-xs text-ink-500">Your public page uses this cause-coloured band. Uploading your own banner needs a database update that is awaiting approval.</p>
               </>
             )}
-          </Card>
+          </Card>}
           <Card>
             <h2 className="mb-2 text-base font-semibold">Verification documents</h2>
             <p className="mb-2 text-xs text-ink-500">Private: only your admins and Worldkin administrators can open them.</p>
@@ -369,7 +357,7 @@ export function OrgSettingsPage() {
             )}
             <label className="text-sm">
               <span className="mb-1 block font-medium">Add document (PDF/PNG/JPEG, ≤ 5 MB, max 5)</span>
-              <input type="file" className="w-full min-w-0 text-sm" accept="application/pdf,image/png,image/jpeg" onChange={(e) => void upload('doc', e.currentTarget.files?.[0])} />
+              <input type="file" className="w-full min-w-0 text-sm" accept="application/pdf,image/png,image/jpeg" onChange={(e) => void uploadDoc(e.currentTarget.files?.[0])} />
             </label>
           </Card>
         </div>

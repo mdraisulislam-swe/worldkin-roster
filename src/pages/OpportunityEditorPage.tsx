@@ -15,10 +15,9 @@ import { useNow } from '../lib/useNow'
 import { OpportunityCardView } from '../components/cards'
 import { Icon } from '../components/Icon'
 import type { OpportunityCard } from '../lib/platform'
-import { uploadImage } from '../lib/platform'
 import { ImageUpload } from '../components/ImageUpload'
 import { CoverBand } from '../components/CoverBand'
-import { MEDIA_V2_LIVE, deleteAvatarsObject } from '../lib/media'
+import { MEDIA_V2_LIVE, removeImage, replaceImage, showMediaCard } from '../lib/media'
 
 /** Prototype segmented control / radio cards: native radios, so the existing FormData submit is unchanged. */
 function Segmented({ name, value, options, label }: { name: string; value: string; options: { value: string; label: string }[]; label: string }) {
@@ -78,7 +77,7 @@ export function OpportunityEditorPage() {
   const [notice, setNotice] = useState<{ tone: 'success' | 'error'; text: string } | null>(null)
   const [busy, setBusy] = useState(false)
   const [draft, setDraft] = useState<Record<string, string> | null>(null)
-  const { memberships, roleIn } = useAuth()
+  const { memberships, roleIn, isPlatformAdmin } = useAuth()
   const nowTs = useNow()
   const [newBanner, setNewBanner] = useState<string | null>(null) // banner chosen before the opportunity exists
 
@@ -198,13 +197,13 @@ export function OpportunityEditorPage() {
           <div className="flex items-start gap-3 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-900">
             <Icon name="info" size={18} /><span>Only approved organizations can publish. Drafts stay private to your team.</span>
           </div>
-          <BannerCard orgId={orgId} isAdmin={roleIn(orgId) === 'org_admin'} cause={o?.cause ?? 'other'}
+          {showMediaCard(isPlatformAdmin) && <BannerCard orgId={orgId} isAdmin={roleIn(orgId) === 'org_admin'} cause={o?.cause ?? 'other'}
             url={isNew ? newBanner : (o as { banner_url?: string | null } | undefined)?.banner_url ?? null}
             onChange={async (url) => {
               if (isNew) { setNewBanner(url); return }
               await updateOpportunity(oppId!, { banner_url: url } as never)
-              await qc.invalidateQueries({ queryKey: ['opportunity', oppId] })
-            }} />
+              void qc.invalidateQueries({ queryKey: ['opportunity', oppId] })
+            }} />}
           {!isNew && o && <ShiftsPanel orgId={orgId} opportunityId={o.id} closed={o.status === 'closed'} />}
         </aside>
       </div>
@@ -290,8 +289,8 @@ function BannerCard({ orgId, isAdmin, cause, url, onChange }: {
       ) : isAdmin ? (
         <ImageUpload label="Banner" shape="banner" url={url} hint="Wide image (about 16:5) · PNG, JPG or WebP · up to 2 MB"
           fallback={<CoverBand cause={cause} className="h-full" />}
-          onSave={async (file) => { const old = url; const next = await uploadImage(orgId, file); await onChange(next); if (old && old !== next) void deleteAvatarsObject(old) }}
-          onRemove={async () => { const old = url; await onChange(null); void deleteAvatarsObject(old) }} />
+          onSave={(file) => replaceImage(file, { folder: orgId, kind: 'shared', old: url, link: onChange })}
+          onRemove={() => removeImage({ folder: orgId, kind: 'shared', old: url, link: onChange })} />
       ) : (
         <p className="text-sm text-ink-700">Only organization admins can upload or change the banner.</p>
       )}

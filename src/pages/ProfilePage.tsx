@@ -4,16 +4,16 @@ import { Link } from 'react-router'
 import { useAuth } from '../auth/AuthProvider'
 import { toAppError } from '../lib/errors'
 import { fieldErrors, volunteerProfileSchema } from '../lib/validation'
-import { getMyPhone, saveMyPhone, updateProfileFull, uploadImage, type ProfileExtra } from '../lib/platform'
+import { getMyPhone, saveMyPhone, updateProfileFull, type ProfileExtra } from '../lib/platform'
 import { Alert, Button, Card, LoadingState, PageHeader, Select, TextArea, TextField } from '../components/ui'
 import { ImageUpload } from '../components/ImageUpload'
 import { Icon } from '../components/Icon'
-import { BLOOD_GROUPS, MEDIA_V2_LIVE, deleteAvatarsObject, getMyBloodGroup, isBloodGroup, saveMyBloodGroup } from '../lib/media'
+import { BLOOD_GROUPS, MEDIA_V2_LIVE, getMyBloodGroup, isBloodGroup, removeImage, replaceImage, saveMyBloodGroup, showMediaCard } from '../lib/media'
 import { maskEmail } from '../lib/otp'
 
 /** Volunteer profile and account settings. Phone is stored privately (owner and platform admins only). */
 export function ProfilePage() {
-  const { session, profile, refresh } = useAuth()
+  const { session, profile, isPlatformAdmin, refresh } = useAuth()
   const uid = session!.user.id
   const qc = useQueryClient()
   const phone = useQuery({ queryKey: ['my-phone', uid], queryFn: () => getMyPhone(uid) })
@@ -42,20 +42,12 @@ export function ProfilePage() {
       setBusy(false)
     }
   }
-  // Photo: upload into the caller's own avatars folder, then point the profile at it; the old file is removed best-effort.
-  async function savePhoto(file: File) {
-    const old = p.avatar_url
-    const url = await uploadImage(uid, file)
-    await updateProfileFull(uid, { avatar_url: url })
-    await refresh()
-    if (old && old !== url) void deleteAvatarsObject(old)
-  }
-  async function removePhoto() {
-    const old = p.avatar_url
-    await updateProfileFull(uid, { avatar_url: null })
-    await refresh()
-    void deleteAvatarsObject(old)
-  }
+  // Photo: upload into the caller's own avatars folder, then point the profile at it; the old file goes only after that is saved.
+  const photo = () => ({ folder: uid, kind: 'own' as const, old: p.avatar_url, link: (url: string | null) => updateProfileFull(uid, { avatar_url: url }) })
+  // A failed reload must not turn a saved photo into an error.
+  const reloaded = async <T,>(work: Promise<T>) => { const r = await work; await refresh().catch(() => undefined); return r }
+  const savePhoto = (file: File) => reloaded(replaceImage(file, photo()))
+  const removePhoto = () => reloaded(removeImage(photo()))
 
   return (
     <div className="flex flex-col gap-6 [&>*:first-child]:mb-0">
@@ -104,7 +96,7 @@ export function ProfilePage() {
               <li><Link className="text-brand-700 underline" to="/me/complaints">Private complaints</Link></li>
             </ul>
           </Card>
-          <BloodGroupCard uid={uid} />
+          {showMediaCard(isPlatformAdmin) && <BloodGroupCard uid={uid} />}
         </div>
       </div>
     </div>

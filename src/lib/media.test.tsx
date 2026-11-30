@@ -3,7 +3,8 @@ import { renderToStaticMarkup } from 'react-dom/server'
 
 vi.mock('./supabase', () => ({ db: () => { throw new Error('no network in tests') } }))
 
-import { BLOOD_GROUPS, MEDIA_V2_LIVE, avatarsPath, getMyBloodGroup, isBloodGroup, validateImage } from './media'
+import { BLOOD_GROUPS, MEDIA_V2_LIVE, avatarsPath, getMyBloodGroup, isBloodGroup } from './media'
+import { validateImage } from './imageClean'
 import { ImageUpload } from '../components/ImageUpload'
 import { CoverImage } from '../components/CoverImage'
 
@@ -52,7 +53,7 @@ describe('blood group', () => {
 })
 
 describe('ImageUpload / CoverImage', () => {
-  const noop = async () => {}
+  const noop = async () => 'none' as const
   it('shows the fallback and an Upload action when there is no image', () => {
     const html = renderToStaticMarkup(<ImageUpload label="Photo" shape="round" url={null} onSave={noop} onRemove={noop} fallback={<span>AB</span>} />)
     expect(html).toContain('Upload photo')

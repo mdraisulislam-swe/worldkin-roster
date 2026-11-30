@@ -8,6 +8,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { db } from './supabase'
 import { AppError, toAppError } from './errors'
 import type { Enums } from './database.types'
+import { cleanImage } from './imageClean'
 
 // ------------------------------------------------------------------ enums
 export const COMPENSATION_TYPES = ['voluntary', 'stipend', 'paid'] as const
@@ -144,15 +145,17 @@ async function saveOwnRow(table: string, key: string, id: string, values: Record
   if (again.error) throw toAppError(again.error)
 }
 export const saveMyPhone = (userId: string, phone: string | null) => saveOwnRow('profile_private', 'id', userId, { phone })
+/** A refused update returns no error, only no row. */
+const notSaved = () => new AppError('This was not saved. You may no longer have permission; reload the page and try again.', 'NOT_SAVED')
 export async function updateProfileFull(userId: string, values: Record<string, unknown>) {
-  const { error } = await raw().from('profiles').update(values).eq('id', userId)
+  const { data, error } = await raw().from('profiles').update(values).eq('id', userId).select('id')
   if (error) throw toAppError(error)
+  if (data?.length !== 1) throw notSaved()
 }
 
-/** Uploads an image to the public avatars bucket under the caller's own folder. */
-export async function uploadImage(ownerFolder: string, file: File): Promise<string> {
-  if (!/^image\/(png|jpeg|webp)$/.test(file.type)) throw new AppError('Use a PNG, JPEG or WebP image.', 'INVALID_FILE')
-  if (file.size > 2 * 1024 * 1024) throw new AppError('Images must be 2 MB or smaller.', 'INVALID_FILE')
+/** Uploads an image, without its metadata, to the public avatars bucket under the caller's own folder. */
+export async function uploadImage(ownerFolder: string, original: File): Promise<string> {
+  const file = await cleanImage(original)
   const ext = file.type.split('/')[1]
   const path = `${ownerFolder}/${Date.now()}.${ext}`
   const { error } = await raw().storage.from('avatars').upload(path, file, { upsert: false, contentType: file.type })
@@ -171,8 +174,9 @@ export async function getOrgPrivate(orgId: string) {
 }
 export const saveOrgPrivate = (orgId: string, v: Omit<OrgPrivate, 'org_id'>) => saveOwnRow('organization_private', 'org_id', orgId, v)
 export async function updateOrganizationPublic(orgId: string, v: Record<string, unknown>) {
-  const { error } = await raw().from('organizations').update(v).eq('id', orgId)
+  const { data, error } = await raw().from('organizations').update(v).eq('id', orgId).select('id')
   if (error) throw toAppError(error)
+  if (data?.length !== 1) throw notSaved()
 }
 export async function uploadVerificationDoc(orgId: string, file: File): Promise<string> {
   if (!/^(application\/pdf|image\/(png|jpeg))$/.test(file.type)) throw new AppError('Upload a PDF, PNG or JPEG file.', 'INVALID_FILE')

@@ -1,7 +1,8 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Icon } from './Icon'
 import { Button } from './ui'
-import { validateImage } from '../lib/media'
+import { imageOutcome, type OldFile } from '../lib/media'
+import { validateImage } from '../lib/imageClean'
 import { toAppError } from '../lib/errors'
 
 type Shape = 'round' | 'square' | 'banner'
@@ -18,14 +19,14 @@ const FRAME: Record<Shape, string> = {
  */
 export function ImageUpload({ label, url, shape, fallback, hint, onSave, onRemove, disabled }: {
   label: string; url: string | null | undefined; shape: Shape; fallback: ReactNode; hint?: string
-  onSave: (file: File) => Promise<void>; onRemove?: () => Promise<void>; disabled?: boolean
+  onSave: (file: File) => Promise<OldFile>; onRemove?: () => Promise<OldFile>; disabled?: boolean
 }) {
   const inputId = useId()
   const input = useRef<HTMLInputElement>(null)
   const [file, setFile] = useState<File | null>(null)
   const [preview, setPreview] = useState<string | null>(null)
   const [busy, setBusy] = useState<'save' | 'remove' | null>(null)
-  const [msg, setMsg] = useState<{ tone: 'error' | 'success'; text: string } | null>(null)
+  const [msg, setMsg] = useState<{ tone: 'error' | 'success' | 'warning'; text: string } | null>(null)
   const [broken, setBroken] = useState<string | null>(null)
 
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview) }, [preview])
@@ -41,14 +42,14 @@ export function ImageUpload({ label, url, shape, fallback, hint, onSave, onRemov
   async function save() {
     if (!file) return
     setBusy('save'); setMsg(null)
-    try { await onSave(file); setFile(null); setPreview(null); setMsg({ tone: 'success', text: 'Image saved.' }) }
+    try { const old = await onSave(file); setFile(null); setPreview(null); setMsg(imageOutcome('save', old)) }
     catch (e) { setMsg({ tone: 'error', text: toAppError(e).message }) }
     finally { setBusy(null) }
   }
   async function remove() {
     if (!onRemove) return
     setBusy('remove'); setMsg(null)
-    try { await onRemove(); setMsg({ tone: 'success', text: 'Image removed.' }) }
+    try { setMsg(imageOutcome('remove', await onRemove())) }
     catch (e) { setMsg({ tone: 'error', text: toAppError(e).message }) }
     finally { setBusy(null) }
   }
@@ -82,7 +83,7 @@ export function ImageUpload({ label, url, shape, fallback, hint, onSave, onRemov
           )}
         </div>
         <span className="text-xs text-ink-500">{file ? 'Preview — not saved yet.' : hint ?? 'PNG, JPG or WebP · up to 2 MB'}</span>
-        <span aria-live="polite" className={`text-sm empty:hidden ${msg?.tone === 'error' ? 'text-rose-700' : 'text-emerald-800'}`}>{msg?.text}</span>
+        <span aria-live="polite" className={`text-sm empty:hidden ${msg?.tone === 'error' ? 'text-rose-700' : msg?.tone === 'warning' ? 'text-amber-800' : 'text-emerald-800'}`}>{msg?.text}</span>
       </div>
     </div>
   )
