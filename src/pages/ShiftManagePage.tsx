@@ -10,6 +10,7 @@ import { Alert, Button, CapacityMeter, Card, EmptyState, ErrorState, Initials, L
 import { TABLE } from '../lib/table'
 import { Icon } from '../components/Icon'
 import { useDialog } from '../components/dialog'
+import { ShiftEditCard } from '../components/ShiftEditCard'
 import { ATTENDANCE_V2_LIVE, SUSPENDED_STAFF_NOTE, staffLimited } from '../lib/attendance'
 
 /**
@@ -97,6 +98,10 @@ export function ShiftManagePage() {
             </form>
           )}
         </Card>
+        {s.status === 'scheduled' && !started && !limited && (
+          <ShiftEditCard key={`${s.title}|${s.starts_at}|${s.ends_at}|${s.waitlist_limit}`} shift={s} signups={roster.data ? confirmed + waitlisted : null}
+            onSaved={() => { setNotice({ tone: 'success', text: 'Shift updated.' }); refresh() }} />
+        )}
         {s.status === 'scheduled' && !started && (
           <Card className="sm:p-7">
             <h2 className="mb-2 text-xl font-semibold">Cancel shift</h2>

@@ -8,6 +8,8 @@ import { fieldErrors, organizationDetailsSchema, organizationSchema } from '../l
 import { ORG_TYPES, ORG_TYPE_LABELS, createOrganizationFull } from '../lib/platform'
 import { Alert, Button, Card, EmptyState, PageHeader, Select, StatusBadge, TextArea, TextField } from '../components/ui'
 import { OrgTrustBadge } from '../components/OrgTrustBadge'
+import { LeaveOrganization } from '../components/LeaveOrganization'
+import { TEAM_ROLES_LIVE } from '../lib/team'
 
 export function MyOrgsPage() {
   const { memberships } = useAuth()
@@ -23,12 +25,13 @@ export function MyOrgsPage() {
         <ul className="grid gap-3 md:grid-cols-2">
           {memberships.map((m) => (
             <li key={m.org_id}>
-              <Card className="flex items-center justify-between gap-3">
+              <Card className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <Link className="font-medium hover:underline" to={`/org/${m.org_id}`}>{m.organization?.name ?? 'Organization'}</Link>
                   <p className="text-sm text-ink-500">{m.role === 'org_admin' ? 'Organization admin' : 'Coordinator'}</p>
                 </div>
                 {m.organization && (m.organization.status === 'verified' ? <OrgTrustBadge name={m.organization.name} status="verified" /> : <StatusBadge status={m.organization.status} />)}
+                {TEAM_ROLES_LIVE && <LeaveOrganization orgId={m.org_id} name={m.organization?.name ?? 'this organization'} />}
               </Card>
             </li>
           ))}

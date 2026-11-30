@@ -21,6 +21,7 @@ const KIND: Record<string, [IconName, PinTone]> = {
   feedback_new: ['heart', 'brand'],
   complaint_update: ['flag', 'amber'],
   org_status: ['shield-check', 'brand'],
+  org_role: ['users', 'brand'],
   opportunity_moderated: ['alert', 'rose'],
   account_status: ['alert', 'rose'],
 }

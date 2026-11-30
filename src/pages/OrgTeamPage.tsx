@@ -9,6 +9,8 @@ import { formatDateTime } from '../lib/format'
 import { fieldErrors, inviteSchema } from '../lib/validation'
 import { Alert, Button, Card, ErrorState, LoadingState, PageHeader, Select, StatusBadge, TextField } from '../components/ui'
 import { useDialog } from '../components/dialog'
+import { LeaveOrganization } from '../components/LeaveOrganization'
+import { TEAM_ROLES_LIVE, otherRole, roleLabel, setMemberRole } from '../lib/team'
 
 /**
  * Team management (org admins). Invites are consent-based: the response never
@@ -16,7 +18,7 @@ import { useDialog } from '../components/dialog'
  */
 export function OrgTeamPage() {
   const { orgId = '' } = useParams()
-  const { session } = useAuth()
+  const { session, refresh: refreshMe, memberships } = useAuth()
   const now = useNow()
   const qc = useQueryClient()
   const dialog = useDialog()
@@ -36,6 +38,15 @@ export function OrgTeamPage() {
   const remove = useMutation({
     mutationFn: (userId: string) => removeMember(orgId, userId),
     onSuccess: () => { setNotice({ tone: 'success', text: 'Member removed.' }); refresh() },
+    onError: fail,
+  })
+
+  const changeRole = useMutation({
+    mutationFn: (v: { userId: string; role: 'org_admin' | 'coordinator' }) => setMemberRole(orgId, v.userId, v.role),
+    onSuccess: async (_, v) => {
+      setNotice({ tone: 'success', text: `Role changed to ${roleLabel(v.role).toLowerCase()}.` }); refresh()
+      if (v.userId === session?.user.id) await refreshMe().catch(() => undefined)
+    },
     onError: fail,
   })
 
@@ -60,15 +71,33 @@ export function OrgTeamPage() {
           <ul className="flex flex-col gap-2">
             {members.data?.map((m) => (
               <li key={m.user_id}>
-                <Card className="flex items-center justify-between gap-3">
+                <Card className="flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <p className="font-medium">{m.profiles?.full_name ?? 'Member'}{m.user_id === session?.user.id ? ' (you)' : ''}</p>
                     <p className="text-sm text-ink-500">{m.role === 'org_admin' ? 'Organization admin' : 'Coordinator'}</p>
                   </div>
-                  <Button variant="secondary" busy={remove.isPending && remove.variables === m.user_id}
+                  <div className="flex flex-wrap gap-2">
+                  {TEAM_ROLES_LIVE && (
+                    <Button variant="secondary" busy={changeRole.isPending && changeRole.variables?.userId === m.user_id} disabled={changeRole.isPending}
+                      onClick={async () => {
+                        const role = otherRole(m.role)
+                        const mine = m.user_id === session?.user.id
+                        if (await dialog.confirm({
+                          title: `Make ${mine ? 'yourself' : m.profiles?.full_name ?? 'this member'} ${role === 'org_admin' ? 'an organization admin' : 'a coordinator'}?`,
+                          message: role === 'org_admin' ? 'Admins manage the team, the organization profile and verification documents.' : `Coordinators manage listings, applicants and attendance, but not the team or the organization profile.${mine ? ' You cannot undo this yourself.' : ''}`,
+                          confirmLabel: 'Change role', danger: role === 'coordinator',
+                        })) changeRole.mutate({ userId: m.user_id, role })
+                      }}>
+                      Make {roleLabel(otherRole(m.role)).toLowerCase()}
+                    </Button>
+                  )}
+                  {TEAM_ROLES_LIVE && m.user_id === session?.user.id
+                    ? <LeaveOrganization orgId={orgId} name={memberships.find((x) => x.org_id === orgId)?.organization?.name ?? 'this organization'} />
+                    : <Button variant="secondary" busy={remove.isPending && remove.variables === m.user_id}
                     onClick={async () => { if (await dialog.confirm({ title: `Remove ${m.profiles?.full_name ?? 'this member'}?`, message: 'They lose access to this organization immediately. The last admin cannot be removed.', confirmLabel: 'Remove', danger: true })) remove.mutate(m.user_id) }}>
                     Remove
-                  </Button>
+                  </Button>}
+                  </div>
                 </Card>
               </li>
             ))}

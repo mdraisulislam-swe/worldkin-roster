@@ -104,8 +104,9 @@ export function AppShell() {
             <span className="grid h-8 w-8 place-items-center rounded-[9px] bg-brand-700 text-white"><Icon name="users" size={18} /></span>
             <span>Worldkin Roster</span>
           </Link>
-          <nav aria-label="Primary" className="hidden items-center gap-1 md:flex">{signedInNav}</nav>
-          <div className="hidden items-center gap-2 md:flex">
+          {/* Six or seven links do not fit a tablet: the menu button is used below xl. */}
+          <nav aria-label="Primary" className="hidden items-center gap-1 xl:flex">{signedInNav}</nav>
+          <div className="hidden items-center gap-2 xl:flex">
             {session ? (
               <>
                 <Link to="/me/notifications" className="relative grid h-10 w-10 place-items-center rounded-lg text-ink-700 hover:bg-neutral-100" aria-label={unread ? `Notifications, ${unread} unread` : 'Notifications'}>
@@ -125,13 +126,13 @@ export function AppShell() {
               </>
             )}
           </div>
-          <button type="button" className="grid h-10 w-10 place-items-center rounded-lg border border-neutral-100 bg-white md:hidden"
+          <button type="button" className="grid h-10 w-10 place-items-center rounded-lg border border-neutral-100 bg-white xl:hidden"
             aria-expanded={open} aria-controls="mobile-nav" aria-label={open ? 'Close menu' : 'Menu'} onClick={() => setOpen((v) => !v)}>
             <Icon name={open ? 'x' : 'menu'} />
           </button>
         </div>
         {open && (
-          <nav id="mobile-nav" aria-label="Mobile" className="flex flex-col gap-1 border-t border-black/10 px-4 py-3 md:hidden">
+          <nav id="mobile-nav" aria-label="Mobile" className="flex flex-col gap-1 border-t border-black/10 px-4 py-3 xl:hidden">
             {signedInNav}
             {session ? (
               <>

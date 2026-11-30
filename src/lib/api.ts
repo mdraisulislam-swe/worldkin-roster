@@ -4,6 +4,7 @@
  * identity and role in the database. Nothing here is trusted for security.
  */
 import { ATTENDANCE_V2_LIVE, getMyEffective, mergeCorrected } from './attendance'
+import type { SupabaseClient } from '@supabase/supabase-js'
 import { db } from './supabase'
 import { AppError, toAppError, unwrap } from './errors'
 import { isUuid } from './ids'
@@ -184,6 +185,19 @@ export async function createShift(v: {
   opportunity_id: string; org_id: string; title: string | null; starts_at: string; ends_at: string; capacity: number; waitlist_limit: number
 }) {
   return unwrap(await db().from('shifts').insert(v).select('id').single())
+}
+
+/** Title, times and waitlist of a shift. The database refuses a new time once someone signed up (or, with wk20, was offered a place). */
+export async function updateShift(shiftId: string, v: { title: string | null; waitlist_limit: number; starts_at?: string; ends_at?: string }) {
+  const rows = unwrap(await db().from('shifts').update(v).eq('id', shiftId).select('id'))
+  if (rows?.length !== 1) throw new AppError('This was not saved. You may no longer have permission; reload the page and try again.', 'NOT_SAVED')
+}
+/** Open offers for a shift, so its time is not changed under someone deciding. */
+export async function countOpenOffers(shiftId: string): Promise<number> {
+  const raw = db() as unknown as SupabaseClient
+  const { count, error } = await raw.from('offers').select('id', { count: 'exact', head: true }).eq('shift_id', shiftId).eq('status', 'pending').gt('expires_at', new Date().toISOString())
+  if (error || count === null) throw toAppError(error)
+  return count
 }
 
 export async function getShift(shiftId: string) {
