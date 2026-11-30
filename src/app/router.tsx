@@ -50,6 +50,7 @@ const AdminUsersPage = page(() => import('../pages/AdminPlatformPages'), 'AdminU
 const AdminOpportunitiesPage = page(() => import('../pages/AdminPlatformPages'), 'AdminOpportunitiesPage')
 const AdminComplaintsPage = page(() => import('../pages/AdminPlatformPages'), 'AdminComplaintsPage')
 const AdminFeedbackPage = page(() => import('../pages/AdminPlatformPages'), 'AdminFeedbackPage')
+const AdminSecurityPage = page(() => import('../pages/AdminSecurityPage'), 'AdminSecurityPage')
 
 /**
  * Route table. Guards are UX only — every query and RPC is authorized again
@@ -129,6 +130,7 @@ export const router = createBrowserRouter([
           { path: 'complaints', element: <AdminComplaintsPage /> },
           { path: 'feedback', element: <AdminFeedbackPage /> },
           { path: 'audit', element: <AuditPage /> },
+          { path: 'security', element: <AdminSecurityPage /> },
         ],
       },
 

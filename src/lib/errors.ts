@@ -110,6 +110,8 @@ export function toAppError(err: unknown): AppError {
   }
   if (/invalid login credentials/i.test(message)) return new AppError('Email or password is incorrect.', 'AUTH_INVALID')
   if (/email not confirmed/i.test(message) || code === 'email_not_confirmed') return new AppError('Please verify your email address first. Enter the code we emailed you, or request a new one below.', 'AUTH_UNCONFIRMED')
+  // Changing a password on an account with an authenticator needs a code in this session first.
+  if (code === 'insufficient_aal') return new AppError('Enter a code from your authenticator first (Admin → Security), then try again.', 'INSUFFICIENT_AAL')
   if (code === 'otp_expired' || /token has expired or is invalid|otp.*(expired|invalid)/i.test(message)) return new AppError('That code is incorrect or has expired. Check the newest email, or request a new code.', 'AUTH_OTP_INVALID')
   if (/user already registered/i.test(message) || code === 'user_already_exists') return new AppError('An account with this email may already exist. Try signing in instead.', 'AUTH_EXISTS')
   if (status !== undefined && status >= 500) return new AppError('The service is temporarily unavailable. Please try again in a few minutes.', 'SERVICE_UNAVAILABLE', true)

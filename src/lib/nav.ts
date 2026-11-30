@@ -33,4 +33,5 @@ export const ADMIN_NAV: NavItem[] = [
   { to: '/admin/complaints', label: 'Complaints', icon: 'flag' },
   { to: '/admin/feedback', label: 'Feedback & reviews', icon: 'heart' },
   { to: '/admin/audit', label: 'Audit log', icon: 'list' },
+  { to: '/admin/security', label: 'Security', icon: 'lock' },
 ]
