@@ -9,6 +9,8 @@ import {
 import { toAppError } from '../lib/errors'
 import { CAUSE_LABELS, formatDateTime, formatShiftWindow, timeAgo } from '../lib/format'
 import { useNow } from '../lib/useNow'
+import { MySafety } from '../components/SafetyPanels'
+import { SAFETY_V2_LIVE } from '../lib/safety'
 import { useDialog } from '../components/dialog'
 import { Alert, Button, Card, EmptyState, ErrorState, LoadingState, PageHeader, Select, StatusBadge, Tabs, TextArea, TextField } from '../components/ui'
 import { ATTENDANCE_V2_LIVE } from '../lib/attendance'
@@ -280,6 +282,7 @@ export function ComplaintsPage() {
           )}
         </section>
       </div>
+      {SAFETY_V2_LIVE && <MySafety />}
     </>
   )
 }

@@ -12,6 +12,8 @@ import { CoverImage } from '../components/CoverImage'
 import { Icon } from '../components/Icon'
 import { OrgTrustBadge, OrgTrustNote } from '../components/OrgTrustBadge'
 import { isDemoOrg } from '../lib/orgTrust'
+import { OrgOfferBlock } from '../components/SafetyPanels'
+import { SAFETY_V2_LIVE } from '../lib/safety'
 import { countryName } from '../lib/geo'
 
 const shortDate = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
@@ -180,6 +182,7 @@ export function OrganizationProfilePage() {
             <h2 className="mb-1 font-semibold">Concern about this organization?</h2>
             <p className="text-sm text-ink-700">Reports go privately to Worldkin administrators, not to the organization.</p>
             <Link className="mt-2 inline-block text-sm text-brand-700 underline" to={`/me/complaints?org=${o.id}`}>Report privately</Link>
+            {SAFETY_V2_LIVE && <OrgOfferBlock orgId={o.id} />}
           </Card>
         </aside>
       </div>

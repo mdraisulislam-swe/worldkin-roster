@@ -16,6 +16,8 @@ import { useDialog } from '../components/dialog'
 import { OrgLogo } from '../components/cards'
 import { ImageUpload } from '../components/ImageUpload'
 import { CoverBand } from '../components/CoverBand'
+import { ApplicantSafety } from '../components/SafetyPanels'
+import { SAFETY_V2_LIVE } from '../lib/safety'
 import { MEDIA_V2_LIVE, removeImage, replaceImage, showMediaCard } from '../lib/media'
 import { Alert, Button, Card, Checkbox, EmptyState, ErrorState, Initials, LoadingState, PageHeader, Select, StatusBadge, Tabs, TextArea, TextField } from '../components/ui'
 import { TABLE } from '../lib/table'
@@ -208,6 +210,7 @@ function ApplicantRow({ a, onDone, onError }: { a: OrgApplication; onDone: (t: s
                   )}
                 </form>
               )}
+              {SAFETY_V2_LIVE && <ApplicantSafety orgId={orgId} volunteerId={a.volunteer_id} name={a.applicant_name} />}
             </div>
           </div>
           </td>

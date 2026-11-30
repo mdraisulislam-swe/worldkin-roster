@@ -51,6 +51,7 @@ const AdminOpportunitiesPage = page(() => import('../pages/AdminPlatformPages'),
 const AdminComplaintsPage = page(() => import('../pages/AdminPlatformPages'), 'AdminComplaintsPage')
 const AdminFeedbackPage = page(() => import('../pages/AdminPlatformPages'), 'AdminFeedbackPage')
 const AdminAttendancePage = page(() => import('../pages/AdminAttendancePage'), 'AdminAttendancePage')
+const AdminSafetyPage = page(() => import('../pages/AdminSafetyPage'), 'AdminSafetyPage')
 const AdminSecurityPage = page(() => import('../pages/AdminSecurityPage'), 'AdminSecurityPage')
 
 /**
@@ -132,6 +133,7 @@ export const router = createBrowserRouter([
           { path: 'feedback', element: <AdminFeedbackPage /> },
           { path: 'audit', element: <AuditPage /> },
           { path: 'attendance', element: <AdminAttendancePage /> },
+          { path: 'safety', element: <AdminSafetyPage /> },
           { path: 'security', element: <AdminSecurityPage /> },
         ],
       },

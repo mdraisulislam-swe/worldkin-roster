@@ -1,5 +1,6 @@
 import type { IconName } from '../components/Icon'
 import { ATTENDANCE_V2_LIVE } from './attendance'
+import { SAFETY_V2_LIVE } from './safety'
 
 /** Dashboard section links (data only; rendered by DashboardNav and WorkspaceLayout). */
 export type NavItem = { to: string; label: string; end?: boolean; badge?: number; icon?: IconName }
@@ -34,6 +35,7 @@ export const ADMIN_NAV: NavItem[] = [
   { to: '/admin/complaints', label: 'Complaints', icon: 'flag' },
   { to: '/admin/feedback', label: 'Feedback & reviews', icon: 'heart' },
   ...(ATTENDANCE_V2_LIVE ? [{ to: '/admin/attendance', label: 'Attendance review', icon: 'clock' as const }] : []),
+  ...(SAFETY_V2_LIVE ? [{ to: '/admin/safety', label: 'Safety & appeals', icon: 'alert' as const }] : []),
   { to: '/admin/audit', label: 'Audit log', icon: 'list' },
   { to: '/admin/security', label: 'Security', icon: 'lock' },
 ]
