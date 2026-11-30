@@ -17,6 +17,7 @@ import pageSource from './AdminAttendancePage.tsx?raw'
 const noop = () => undefined
 const when = { starts_at: '2026-11-20T06:00:00Z', ends_at: '2026-11-20T09:00:00Z', shift_title: 'Packing', shift_id: 's', volunteer_id: 'v', total_count: 1 }
 const hist = (p: Partial<AttendanceHistory> = {}): AttendanceHistory => ({ signup: { id: 'g', status: 'attended', recorded_at: null }, shift_hours: 3, rule: 'ok', record: { id: 'r', original_hours: 3, current_hours: 1, verified_at: '2026-11-20T10:00:00Z' }, corrections: [], ...p })
+const withTimes = (h: AttendanceHistory, times: { started?: string; completed?: string }) => renderToStaticMarkup(<DetailView h={h} times={times} saving={false} onSave={noop} />)
 const detail = (h: AttendanceHistory, saving = false) => renderToStaticMarkup(<DetailView h={h} saving={saving} onSave={noop} />)
 
 describe('access', () => {
@@ -68,6 +69,27 @@ describe('detail', () => {
     const html = detail(hist({ signup: { id: 'g', status: 'confirmed', recorded_at: null }, record: null }))
     expect(html).toContain('Confirm hours'); expect(html).toContain('Did not attend'); expect(html).not.toContain('name="evidence"')
   })
+  it('with work times: the recorded time is the limit, not the shift length (wk29)', () => {
+    const html = withTimes(hist({ record: { id: 'r', original_hours: 0.5, current_hours: 0.5, verified_at: '2026-11-20T10:00:00Z' } }), { started: '2026-11-20T06:30:00Z', completed: '2026-11-20T07:45:00Z' })
+    expect(html).toContain('Recorded work time'); expect(html).toContain('up to 1.25)'); expect(html).toContain('The limit is the recorded work time: 1.25 h.'); expect(html).not.toContain('up to 3)')
+    expect(html).toContain('Work started'); expect(html).toContain('Reason (the volunteer will see this)'); expect(html).toContain('Supporting evidence (administrators only)')
+  })
+  it('longer work than planned: the planned shift stays the limit', () => {
+    expect(withTimes(hist(), { started: '2026-11-20T06:00:00Z', completed: '2026-11-20T12:00:00Z' })).toContain('up to 3)')
+  })
+  it('without both times: what was first verified, or nothing to confirm', () => {
+    const old = withTimes(hist({ record: { id: 'r', original_hours: 2, current_hours: 1, verified_at: '2026-11-20T10:00:00Z' } }), { started: '2026-11-20T06:00:00Z' })
+    expect(old).toContain('Not recorded'); expect(old).toContain('first verified: 2 h.'); expect(old).toContain('up to 2)')
+    const none = withTimes(hist({ signup: { id: 'g', status: 'confirmed', recorded_at: null }, record: null }), {})
+    expect(none).not.toContain('Confirm hours'); expect(none).toContain('Hours cannot be confirmed'); expect(none).toContain('Did not attend'); expect(none).not.toContain('name="hours"')
+    const wrong = withTimes(hist({ signup: { id: 'g', status: 'no_show', recorded_at: null }, record: null }), {})
+    expect(wrong).toContain('Hours cannot be confirmed'); expect(wrong).not.toContain('<form')
+  })
+  it('work times are not loaded while switched off, and the form waits for them when on', () => {
+    expect(pageSource).toContain('queryFn: () => getWorkTimes([signupId]), enabled: WORK_MARKS_LIVE,')
+    expect(pageSource).toContain('(!WORK_MARKS_LIVE || times.isSuccess) && <DetailView')
+    expect(detail(hist())).not.toContain('Recorded work time')
+  })
   it('a no-show can be reversed, and the volunteer sees the reason', () => {
     const html = detail(hist({ signup: { id: 'g', status: 'no_show', recorded_at: null }, record: null }))
     expect(html).toContain('Reverse this no-show'); expect(html).toContain('Reason (the volunteer will see this)')
@@ -101,8 +123,8 @@ describe('volunteer view', () => {
 
 describe('source rules', () => {
   it('private history is not kept in the cache, and nothing is stored or logged', () => {
-    expect(pageSource.match(/queryKey: \['admin-attendance'/g)).toHaveLength(3 + 1)
-    expect(pageSource.match(/gcTime: 0/g)).toHaveLength(3)
+    expect(pageSource.match(/queryKey: \['admin-attendance'/g)).toHaveLength(4 + 1)
+    expect(pageSource.match(/gcTime: 0/g)).toHaveLength(4)
     expect(pageSource).not.toMatch(/localStorage|sessionStorage|console\./)
   })
   it('does not enforce or bypass MFA', () => expect(pageSource).not.toMatch(/aal2|is_platform_admin/))

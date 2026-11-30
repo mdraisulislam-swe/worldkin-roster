@@ -11,6 +11,7 @@ import { TABLE } from '../lib/table'
 import { Icon } from '../components/Icon'
 import { useDialog } from '../components/dialog'
 import { ShiftEditCard } from '../components/ShiftEditCard'
+import { WORK_MARKS_LIVE, attendanceError, getWorkTimes, markWork, nextMark, recordedHours, type WorkKind } from '../lib/workMarks'
 import { ATTENDANCE_V2_LIVE, SUSPENDED_STAFF_NOTE, staffLimited } from '../lib/attendance'
 
 /**
@@ -31,7 +32,10 @@ export function ShiftManagePage() {
 
   const shift = useQuery({ queryKey: ['shift', shiftId], queryFn: () => getShift(shiftId) })
   const roster = useQuery({ queryKey: ['roster', shiftId], queryFn: () => getRoster(shiftId), enabled: !limited })
+  const confirmedIds = (roster.data ?? []).filter((r) => r.status === 'confirmed').map((r) => r.signup_id)
+  const times = useQuery({ queryKey: ['work-times', shiftId, confirmedIds.join()], queryFn: () => getWorkTimes(confirmedIds), enabled: WORK_MARKS_LIVE && !limited && confirmedIds.length > 0 })
   const refresh = () => {
+    void qc.invalidateQueries({ queryKey: ['work-times', shiftId] })
     void qc.invalidateQueries({ queryKey: ['shift', shiftId] })
     void qc.invalidateQueries({ queryKey: ['roster', shiftId] })
     void qc.invalidateQueries({ queryKey: ['org-dashboard', orgId] })
@@ -59,8 +63,17 @@ export function ShiftManagePage() {
   const attend = useMutation({
     mutationFn: (v: { id: string; attended: boolean; hours?: number }) => recordAttendance(v.id, v.attended, v.hours),
     onSuccess: () => { setNotice({ tone: 'success', text: 'Attendance recorded.' }); refresh() },
-    onError: fail,
+    onError: (err) => setNotice({ tone: 'error', text: attendanceError(err) }),
   })
+  const work = useMutation({
+    mutationFn: (v: { id: string; kind: WorkKind; name: string }) => markWork(v.id, v.kind),
+    onSuccess: (r, v) => { setNotice({ tone: 'success', text: `${v.name}: work ${v.kind} at ${formatDateTime(r.marked_at)}${r.replayed ? ' (already recorded; not changed)' : ''}.` }); refresh() },
+    onError: (err) => { fail(err); refresh() },
+  })
+  async function onMark(id: string, kind: WorkKind, name: string) {
+    if (work.isPending) return
+    if (await dialog.confirm({ title: `Mark the work of ${name} as ${kind}?`, message: 'The time is taken from the server now and cannot be changed later. Verified hours cannot be more than the time between start and completion.', confirmLabel: kind === 'started' ? 'Mark started' : 'Mark completed' })) work.mutate({ id, kind, name })
+  }
 
   if (shift.isPending) return <LoadingState />
   if (shift.isError) return <ErrorState message={toAppError(shift.error).message} onRetry={() => shift.refetch()} />
@@ -123,6 +136,8 @@ export function ShiftManagePage() {
         {limited && <Alert tone="warning">{SUSPENDED_STAFF_NOTE}</Alert>}
         {!limited && roster.isPending && <LoadingState label="Loading roster" />}
         {roster.isError && <ErrorState message={toAppError(roster.error).message} onRetry={() => roster.refetch()} />}
+        {times.isLoadingError && <ErrorState message={toAppError(times.error).message} onRetry={() => void times.refetch()} />}
+        {WORK_MARKS_LIVE && !limited && started && <p className="text-sm text-ink-500">Mark the start and the completion for each volunteer. Without both, hours cannot be verified.</p>}
         {roster.data?.length === 0 && <EmptyState title="Nobody has signed up yet" />}
         {rows.length > 0 && (
           <div className={TABLE.wrap}>
@@ -134,6 +149,9 @@ export function ShiftManagePage() {
               <tbody className={TABLE.tbody}>
                 {rows.map((r) => {
                   const self = r.volunteer_id === session?.user.id
+                  const t = times.data?.[r.signup_id], mark = nextMark(t)
+                  // With work times, only what was recorded can be verified; without them, nothing.
+                  const limit = WORK_MARKS_LIVE ? (times.data ? recordedHours(t, maxHours) : null) : maxHours
                   return (
                     <tr key={r.signup_id} className={TABLE.tr}>
                       <td className={TABLE.td}>
@@ -158,13 +176,15 @@ export function ShiftManagePage() {
                           )}
                           {started && r.status === 'confirmed' && !self && (
                             <>
-                              <Button size="sm" busy={attend.isPending && attend.variables?.id === r.signup_id} onClick={() => {
+                              {WORK_MARKS_LIVE && times.data && mark && <Button size="sm" variant="secondary" busy={work.isPending && work.variables?.id === r.signup_id} disabled={work.isPending} onClick={() => void onMark(r.signup_id, mark, r.full_name)}>{mark === 'started' ? 'Work started' : 'Work completed'}</Button>}
+                              {limit !== null && limit > 0 && <Button size="sm" busy={attend.isPending && attend.variables?.id === r.signup_id} onClick={() => {
                                 void dialog.prompt({
-                                  title: `Confirm attendance for ${r.full_name}`, message: 'Attendance cannot be changed after saving.', label: `Verified hours (max ${maxHours})`,
-                                  inputType: 'number', defaultValue: String(maxHours), confirmLabel: 'Save attendance',
-                                  validate: (v) => (Number(v) > 0 && Number(v) <= maxHours ? null : `Hours must be more than 0 and at most ${maxHours}.`),
+                                  title: `Confirm attendance for ${r.full_name}`, message: 'Attendance cannot be changed after saving.', label: `Verified hours (max ${limit})`,
+                                  inputType: 'number', defaultValue: String(limit), confirmLabel: 'Save attendance',
+                                  validate: (v) => (Number(v) > 0 && Number(v) <= limit ? null : `Hours must be more than 0 and at most ${limit}.`),
                                 }).then((raw) => { if (raw !== null) attend.mutate({ id: r.signup_id, attended: true, hours: Number(raw) }) })
-                              }}><Icon name="check" size={16} />Present</Button>
+                              }}><Icon name="check" size={16} />Present</Button>}
+                              {WORK_MARKS_LIVE && times.data && !mark && limit === 0 && <span className="text-xs text-ink-500">The recorded time is too short to verify hours</span>}
                               <Button size="sm" variant="secondary" onClick={async () => { if (await dialog.confirm({ title: `Mark ${r.full_name} as no-show?`, message: 'This cannot be changed.', confirmLabel: 'Mark no-show', danger: true })) attend.mutate({ id: r.signup_id, attended: false }) }}>No-show</Button>
                             </>
                           )}

@@ -7,6 +7,7 @@ import { formatDateTime, formatShiftWindow } from '../lib/format'
 import { TABLE } from '../lib/table'
 import { useDialog } from '../components/dialog'
 import { Alert, Button, Card, EmptyState, ErrorState, LoadingState, PageHeader, Select, StatusBadge, Tabs, TextArea, TextField } from '../components/ui'
+import { WORK_MARKS_LIVE, correctionLimit, getWorkTimes, type WorkTimes } from '../lib/workMarks'
 import {
   ATTENDANCE_V2_LIVE, PAGE, TEXT_MAX, actionErrors, actionSummary, allowedKinds, correctAttendance, getAttendanceHistory, getAttendanceQueue,
   getRecordedAttendance, parseHours, resolveAttendance, ruleText, toAttendanceError,
@@ -139,6 +140,7 @@ export function RecordsTable({ rows, onOpen }: { rows: RecordedRow[]; onOpen: On
 function DetailPanel({ signupId, name, shift, onClose, onSaved }: { signupId: string; name: string; shift: string; onClose: () => void; onSaved: (text: string) => void }) {
   // Holds private evidence: not kept in the cache after closing.
   const q = useQuery({ queryKey: ['admin-attendance', 'history', signupId], queryFn: () => getAttendanceHistory(signupId), gcTime: 0, staleTime: 0 })
+  const times = useQuery({ queryKey: ['admin-attendance', 'work-times', signupId], queryFn: () => getWorkTimes([signupId]), enabled: WORK_MARKS_LIVE, gcTime: 0, staleTime: 0 })
   const dialog = useDialog()
   const busy = useRef(false)
   const [saving, setSaving] = useState(false)
@@ -175,20 +177,27 @@ function DetailPanel({ signupId, name, shift, onClose, onSaved }: { signupId: st
       {q.isPending && <LoadingState label="Loading history" />}
       {q.isError && <ErrorState message={toAttendanceError(q.error).message} onRetry={() => q.refetch()} />}
       {error && <div className="mt-4"><Alert tone="error">{error.text}{error.reload && <> <button type="button" className="underline" onClick={() => { setError(null); void q.refetch() }}>Reload</button></>}</Alert></div>}
-      {q.data && !q.isFetching && <DetailView h={q.data} saving={saving} onSave={(...a) => void save(...a)} />}
+      {times.isError && <ErrorState message={toAttendanceError(times.error).message} onRetry={() => times.refetch()} />}
+      {WORK_MARKS_LIVE && times.isPending && <LoadingState label="Loading work times" />}
+      {q.data && !q.isFetching && (!WORK_MARKS_LIVE || times.isSuccess) && <DetailView h={q.data} times={WORK_MARKS_LIVE ? times.data?.[signupId] ?? {} : undefined} saving={saving} onSave={(...a) => void save(...a)} />}
       {q.data && q.isFetching && <LoadingState label="Reloading" />}
     </Card>
   )
 }
 
-export function DetailView({ h, saving, onSave }: { h: AttendanceHistory; saving: boolean; onSave: (kind: ActionKind, hours: number | null, reason: string, evidence: string) => void }) {
+/** `times` is undefined while work times are switched off: the shift length is the limit, as before. */
+export function DetailView({ h, times, saving, onSave }: { h: AttendanceHistory; times?: WorkTimes; saving: boolean; onSave: (kind: ActionKind, hours: number | null, reason: string, evidence: string) => void }) {
   const current = h.record ? Number(h.record.current_hours) : null
   const blocked = ruleText(h.rule)
+  const limit = times ? correctionLimit(times, Number(h.shift_hours), h.record ? Number(h.record.original_hours) : null) : null
   return (
     <div className="mt-4 flex flex-col gap-5">
       <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
         <div><dt className="text-ink-500">Status</dt><dd className="font-medium">{h.signup.status === 'confirmed' ? 'Not recorded' : h.signup.status === 'no_show' ? 'No-show' : current === 0 ? 'Attended (reversed)' : 'Attended'}</dd></div>
         <div><dt className="text-ink-500">Shift length</dt><dd className="font-medium">{Number(h.shift_hours)} h</dd></div>
+        {limit && <div><dt className="text-ink-500">Recorded work time</dt><dd className="font-medium">{limit.from === 'recorded' ? `${limit.max} h` : 'Not recorded'}</dd></div>}
+        {limit && times?.started && <div><dt className="text-ink-500">Work started</dt><dd className="font-medium">{formatDateTime(times.started)}</dd></div>}
+        {limit && times?.completed && <div><dt className="text-ink-500">Work completed</dt><dd className="font-medium">{formatDateTime(times.completed)}</dd></div>}
         <div><dt className="text-ink-500">Original hours</dt><dd className="font-medium">{h.record ? `${Number(h.record.original_hours)} h` : '—'}</dd></div>
         <div><dt className="text-ink-500">Corrected hours</dt><dd className="font-medium">{current !== null ? `${current} h` : '—'}</dd></div>
       </dl>
@@ -206,18 +215,20 @@ export function DetailView({ h, saving, onSave }: { h: AttendanceHistory; saving
           </ol>
         )}
       </section>
-      {blocked ? <Alert tone="info">{blocked}</Alert> : <ActionForm h={h} current={current} saving={saving} onSave={onSave} />}
+      {blocked ? <Alert tone="info">{blocked}</Alert> : <ActionForm h={h} limit={limit} current={current} saving={saving} onSave={onSave} />}
     </div>
   )
 }
 
 const KIND_LABELS: Record<ActionKind, string> = { confirm: 'Confirm hours', no_show: 'Did not attend', correct: 'Correct hours' }
 
-function ActionForm({ h, current, saving, onSave }: { h: AttendanceHistory; current: number | null; saving: boolean; onSave: (kind: ActionKind, hours: number | null, reason: string, evidence: string) => void }) {
-  const kinds = allowedKinds(h.signup.status)
+function ActionForm({ h, limit, current, saving, onSave }: { h: AttendanceHistory; limit: ReturnType<typeof correctionLimit> | null; current: number | null; saving: boolean; onSave: (kind: ActionKind, hours: number | null, reason: string, evidence: string) => void }) {
+  // Without a recorded time there is nothing to confirm; absence is still possible.
+  const kinds = allowedKinds(h.signup.status).filter((k) => k !== 'confirm' || !limit || limit.max > 0)
   const [kind, setKind] = useState<ActionKind | null>(kinds.length === 1 ? kinds[0] : null)
   const [errors, setErrors] = useState<ActionErrors>({})
-  const max = Number(h.shift_hours)
+  const max = limit ? limit.max : Number(h.shift_hours)
+  if (limit && kinds.length === 0) return <Alert tone="info">{limit.from === 'recorded' ? 'The recorded work time is too short to confirm hours.' : 'Hours cannot be confirmed: the start and the completion of the work were not both recorded.'}</Alert>
   if (kinds.length === 0 || (kinds[0] === 'correct' && !h.record)) return <Alert tone="info">Nothing can be recorded for this sign-up.</Alert>
   function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -238,6 +249,7 @@ function ActionForm({ h, current, saving, onSave }: { h: AttendanceHistory; curr
         </fieldset>
       )}
       {kinds.length === 1 && <h3 className="font-semibold">{h.signup.status === 'no_show' ? 'Reverse this no-show' : KIND_LABELS[kinds[0]]}</h3>}
+      {limit && (kind !== 'no_show' || limit.max === 0) && <p className="text-sm text-ink-700">{limit.from === 'recorded' ? `The limit is the recorded work time: ${limit.max} h.` : limit.from === 'verified' ? `No complete work time was recorded, so the limit is what was first verified: ${limit.max} h.` : 'Hours cannot be confirmed: the start and the completion of the work were not both recorded.'}</p>}
       {kind && (
         <>
           {kind !== 'no_show' && <TextField label={kind === 'correct' ? `New hours (0 reverses the attendance, up to ${max})` : `Hours attended (up to ${max})`} name="hours" inputMode="decimal" disabled={saving} error={errors.hours} />}
