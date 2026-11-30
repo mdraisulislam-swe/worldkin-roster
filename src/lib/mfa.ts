@@ -3,7 +3,7 @@
  *
  * Supabase Auth generates and checks everything. The QR code and key are returned to the caller for one screen only:
  * nothing here stores, logs or caches them, and errors never contain them or the code. This module does NOT enforce
- * MFA; the database still decides access (is_platform_admin() is unchanged).
+ * MFA: the database decides access (is_platform_admin(); proposal wk19 makes it require a code).
  */
 import { db } from './supabase'
 import { AppError, toAppError } from './errors'
@@ -97,6 +97,46 @@ export async function cancelEnrollment(factorId: string): Promise<void> {
 export async function verifyMfaCode(factorId: string, code: string): Promise<void> {
   if (!isCompleteOtp(code)) throw new AppError('Enter the 6-digit code.', 'MFA_CODE_FORMAT')
   await run(() => db().auth.mfa.challengeAndVerify({ factorId, code }))
+}
+
+// ---- administrator code step -----------------------------------------------------------------------------------
+
+export const ADMIN_SECURITY_PATH = '/admin/security'
+/** ok = open the page; code = enter a code; enroll = set up an authenticator; denied = the server refuses this session. */
+export type AdminStep = 'ok' | 'code' | 'enroll' | 'denied'
+
+/**
+ * What an administrator must do. `serverAllows` is the database's own answer.
+ * Without any authenticator the area stays open until the database requires a code, so the first set-up is possible.
+ */
+export function adminStep(status: MfaStatus, serverAllows: boolean): AdminStep {
+  if (status.level === 'aal2') return serverAllows ? 'ok' : 'denied'
+  if (status.verified.some((f) => f.type === 'totp')) return 'code'
+  return serverAllows ? 'ok' : 'enroll'
+}
+
+export async function checkAdminStep(): Promise<AdminStep> {
+  const status = await getMfaStatus()
+  let res: { data: boolean | null; error: unknown }
+  try { res = await db().rpc('is_platform_admin') } catch (err) { throw toMfaError(err) }
+  if (res.error) throw toMfaError(res.error)
+  return adminStep(status, res.data === true)
+}
+
+/** The level written in an access token, for display decisions only; the server verifies the token. */
+export function tokenLevel(token: string | undefined): 'aal1' | 'aal2' {
+  try {
+    const part = (token ?? '').split('.')[1].replaceAll('-', '+').replaceAll('_', '/')
+    return (JSON.parse(atob(part)) as { aal?: unknown }).aal === 'aal2' ? 'aal2' : 'aal1'
+  } catch { return 'aal1' }
+}
+/** Changes when another person signs in or the session level changes, so an old answer is never reused. */
+export function gateKey(session: { access_token?: string; user?: { id: string } } | null): string {
+  return `${session?.user?.id ?? 'none'}:${tokenLevel(session?.access_token)}`
+}
+/** Where to go after the code: only administrator and organization pages of this site. */
+export function adminReturnPath(next: string | null): string {
+  return next && next.length <= 300 && /^\/(admin|org)(\/[A-Za-z0-9_-]+)*\/?(\?[A-Za-z0-9_=&%.-]*)?$/.test(next) && !next.startsWith(ADMIN_SECURITY_PATH) ? next : '/admin'
 }
 
 // ---- screen state (pure, so the rules about the key are testable) ----------------------------------------------

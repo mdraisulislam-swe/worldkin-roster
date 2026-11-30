@@ -47,10 +47,10 @@ describe('states', () => {
       expect(html).not.toContain('None yet')
     }
   })
-  it('none yet: offers setup and says a code is not required', () => {
+  it('none yet: offers setup and says when a code will be asked for', () => {
     const html = view({ status: st({}) })
     expect(html).toContain('Set up an authenticator app')
-    expect(html).toContain('does not require a code yet')
+    expect(html).toContain('asks for a code after every sign-in')
   })
   it('enrolling: QR and cancel; the key is hidden until asked for', () => {
     const html = view({ status: st({}), enrollment })
@@ -91,5 +91,4 @@ describe('handling of secrets', () => {
       expect(code).not.toMatch(/console\.|localStorage|sessionStorage|useQuery|queryClient|location\.|navigate\(|\.uri\b|otpauth/)
     }
   })
-  it('the router does not enforce MFA', () => expect(routerSource).not.toMatch(/aal2|getMfaStatus/))
 })

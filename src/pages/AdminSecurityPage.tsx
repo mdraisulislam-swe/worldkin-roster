@@ -1,18 +1,20 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
+import { Link, useSearchParams } from 'react-router'
 import { OtpInput } from '../components/OtpInput'
 import { Alert, Button, Card, ErrorState, LoadingState, PageHeader } from '../components/ui'
 import { AppError } from '../lib/errors'
 import { isCompleteOtp } from '../lib/otp'
-import { MFA_INITIAL, cancelEnrollment, getMfaStatus, mfaReducer, startEnrollment, toMfaError, verifyMfaCode, type MfaState } from '../lib/mfa'
+import { MFA_INITIAL, adminReturnPath, cancelEnrollment, getMfaStatus, mfaReducer, startEnrollment, toMfaError, verifyMfaCode, type MfaState } from '../lib/mfa'
 
 const UNCONFIRMED = 'The connection was lost, so we do not know whether the code was accepted. Reload this page; if you are signed out, sign in again.'
 
 /**
  * Two-step verification for platform administrators (route /admin/security, behind RequirePlatformAdmin).
- * Optional for now: nothing requires a code to use the admin area. The QR code and key live only in this
+ * Once an authenticator is verified, AdminCodeGate sends password-only sessions here. The QR code and key live only in this
  * component's state, never in the query cache, storage, the URL or logs.
  */
 export function AdminSecurityPage() {
+  const [params] = useSearchParams()
   const [state, dispatch] = useReducer(mfaReducer, MFA_INITIAL)
   const busy = useRef(false)
   const mounted = useRef(true)
@@ -82,23 +84,25 @@ export function AdminSecurityPage() {
     if (mounted.current) dispatch({ type: 'done', notice: enrolling ? 'Authenticator added. Your other sessions were signed out.' : 'Code accepted for this session.', status })
   })
 
-  return <SecurityView state={state} onReload={() => void load()} onStart={() => void onStart()} onCancel={() => void onCancel()} onVerify={(id, c) => void onVerify(id, c)} />
+  return <SecurityView state={state} returnTo={params.has('next') ? adminReturnPath(params.get('next')) : undefined} onReload={() => void load()} onStart={() => void onStart()} onCancel={() => void onCancel()} onVerify={(id, c) => void onVerify(id, c)} />
 }
 
-type ViewProps = { state: MfaState; onReload: () => void; onStart: () => void; onCancel: () => void; onVerify: (factorId: string, code: string) => void }
+type ViewProps = { state: MfaState; returnTo?: string; onReload: () => void; onStart: () => void; onCancel: () => void; onVerify: (factorId: string, code: string) => void }
 
-export function SecurityView({ state, onReload, onStart, onCancel, onVerify }: ViewProps) {
+export function SecurityView({ state, returnTo, onReload, onStart, onCancel, onVerify }: ViewProps) {
   const { status, enrollment, busy, error, notice, loadError } = state
   const totp = status?.verified.filter((f) => f.type === 'totp') ?? []
   const needsCode = !!status && status.level !== 'aal2' && totp.length > 0
   return (
     <>
-      <PageHeader title="Security" subtitle="Two-step verification for your administrator account. Optional for now: the admin area does not require a code yet." />
+      <PageHeader title="Security" subtitle="Two-step verification for your administrator account. Once an authenticator is set up, the admin area asks for a code after every sign-in." />
       {notice && <div className="mb-4"><Alert tone="success">{notice}</Alert></div>}
       {!status && !loadError && <LoadingState label="Checking your authenticators" />}
       {loadError && <ErrorState title="Security settings could not be loaded" message={loadError} onRetry={onReload} />}
       {status && !loadError && (
         <div className="flex max-w-xl flex-col gap-4">
+          {returnTo && status.level !== 'aal2' && <Alert tone="info">{totp.length > 0 ? 'Enter a code to open the administrator page you asked for.' : 'Set up an authenticator app to open the administrator page you asked for.'}</Alert>}
+          {returnTo && status.level === 'aal2' && !enrollment && <div><Link to={returnTo} className="inline-flex min-h-11 items-center rounded-lg bg-brand-700 px-4 text-[15px] font-semibold text-white hover:bg-brand-800">Continue</Link></div>}
           {status.unexpectedPending.length > 0 && (
             <Alert tone="warning">An unfinished {status.unexpectedPending.map((f) => f.type).join(', ')} factor exists on this account. If you did not start it, change your password and contact the project owner before continuing.</Alert>
           )}

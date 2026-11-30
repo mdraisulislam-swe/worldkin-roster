@@ -2,6 +2,8 @@ import type { ReactNode } from 'react'
 import { Navigate, useLocation, useParams } from 'react-router'
 import { useAuth } from './AuthProvider'
 import { LoadingState, ErrorState } from '../components/ui'
+import { ADMIN_SECURITY_PATH } from '../lib/mfa'
+import { AdminCodeGate } from './AdminCodeGate'
 
 /** Signed-in users only. Redirects to sign-in and returns afterwards. */
 export function RequireAuth({ children }: { children: ReactNode }) {
@@ -28,12 +30,15 @@ export function RequireOrgRole({ children, adminOnly = false }: { children: Reac
       />
     )
   }
-  return <>{children}</>
+  // Members use their own rights; only someone who is here as a platform administrator is asked for a code.
+  return allowed ? <>{children}</> : <AdminCodeGate>{children}</AdminCodeGate>
 }
 
 export function RequirePlatformAdmin({ children }: { children: ReactNode }) {
   const { loading, isPlatformAdmin } = useAuth()
+  const { pathname } = useLocation()
   if (loading) return <LoadingState label="Checking access" />
   if (!isPlatformAdmin) return <ErrorState title="No access" message="Platform administrators only." />
-  return <>{children}</>
+  // The code page itself must stay reachable; it shows no administrator data.
+  return pathname === ADMIN_SECURITY_PATH ? <>{children}</> : <AdminCodeGate>{children}</AdminCodeGate>
 }

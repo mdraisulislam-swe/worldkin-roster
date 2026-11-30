@@ -27,7 +27,7 @@ describe('access', () => {
       expect(guard()).not.toContain('ADMIN ONLY')
     }
   })
-  it('the platform admin is allowed', () => { auth.value = { loading: false, session: {}, isPlatformAdmin: true }; expect(guard()).toContain('ADMIN ONLY') })
+  it('the platform admin passes the role check and then the code step (AdminCodeGate.test.tsx)', () => { auth.value = { loading: false, session: {}, isPlatformAdmin: true }; expect(guard()).toContain('Checking access'); expect(guard()).not.toContain('ADMIN ONLY') })
   it('the route exists once, inside the guarded admin area', () => {
     const admin = routerSource.slice(routerSource.indexOf("path: 'admin'"), routerSource.indexOf("path: '*'"))
     expect(admin).toContain('<RequireAuth><RequirePlatformAdmin><AdminWorkspace />')
