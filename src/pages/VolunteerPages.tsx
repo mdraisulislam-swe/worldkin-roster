@@ -12,6 +12,8 @@ import { useNow } from '../lib/useNow'
 import { MySafety } from '../components/SafetyPanels'
 import { SAFETY_V2_LIVE } from '../lib/safety'
 import { reviewText } from '../lib/reviews'
+import { NotificationPreferences } from '../components/CommsPanels'
+import { COMMS_V2_LIVE } from '../lib/comms'
 import { RecordShare } from '../components/RecordShare'
 import { RECORDS_V2_LIVE } from '../lib/records'
 import { useDialog } from '../components/dialog'
@@ -228,6 +230,7 @@ export function NotificationsPage() {
           <p className="-mt-3 flex items-center gap-1.5 text-xs text-ink-500"><Icon name="info" size={12} />Opening a notification marks it as read. Email notifications are a separate, future capability.</p>
         </>
       )}
+      {COMMS_V2_LIVE && <NotificationPreferences userId={uid} />}
     </div>
   )
 }
@@ -248,13 +251,13 @@ export function ComplaintsPage() {
   })
   function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    const f = new FormData(e.currentTarget)
+    const form = e.currentTarget, f = new FormData(form)
     const subject = String(f.get('subject') ?? '').trim(), description = String(f.get('description') ?? '').trim()
     const errs: Record<string, string> = {}
     if (subject.length < 3 || subject.length > 140) errs.subject = 'Subject must be 3–140 characters'
     if (description.length < 10 || description.length > 4000) errs.description = 'Description must be 10–4000 characters'
     setErrors(errs)
-    if (Object.keys(errs).length === 0) { submit.mutate({ subject, description }); e.currentTarget.reset() }
+    if (Object.keys(errs).length === 0) submit.mutate({ subject, description }, { onSuccess: () => form.reset() })
   }
   return (
     <>

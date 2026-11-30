@@ -16,6 +16,8 @@ import { OpportunityCardView } from '../components/cards'
 import { Icon } from '../components/Icon'
 import type { OpportunityCard } from '../lib/platform'
 import { ImageUpload } from '../components/ImageUpload'
+import { AnnouncementCard } from '../components/CommsPanels'
+import { COMMS_V2_LIVE } from '../lib/comms'
 import { CoverBand } from '../components/CoverBand'
 import { MEDIA_V2_LIVE, removeImage, replaceImage, showMediaCard } from '../lib/media'
 
@@ -197,6 +199,7 @@ export function OpportunityEditorPage() {
           <div className="flex items-start gap-3 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-900">
             <Icon name="info" size={18} /><span>Only approved organizations can publish. Drafts stay private to your team.</span>
           </div>
+          {COMMS_V2_LIVE && oppId && <AnnouncementCard opportunityId={oppId} />}
           {showMediaCard(isPlatformAdmin) && <BannerCard orgId={orgId} isAdmin={roleIn(orgId) === 'org_admin'} cause={o?.cause ?? 'other'}
             url={isNew ? newBanner : (o as { banner_url?: string | null } | undefined)?.banner_url ?? null}
             onChange={async (url) => {

@@ -15,6 +15,8 @@ import { Icon } from '../components/Icon'
 import { OrgTrustBadge } from '../components/OrgTrustBadge'
 import { OrgRatingSummary } from '../components/OrgRatingSummary'
 import { REVIEWS_V2_LIVE } from '../lib/reviews'
+import { OrgReport } from '../components/CommsPanels'
+import { COMMS_V2_LIVE } from '../lib/comms'
 
 const timeOnly = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' })
 
@@ -202,6 +204,7 @@ export function OrgPage() {
           )
         })()}
       </section>
+      {COMMS_V2_LIVE && <OrgReport orgId={orgId} />}
       <section aria-labelledby="fb-h">
         <h2 id="fb-h" className="mb-3 text-xl font-semibold">Volunteer feedback</h2>
         {REVIEWS_V2_LIVE ? <OrgRatingSummary orgId={orgId} /> : feedback.isPending ? <LoadingState label="Loading feedback" /> : feedback.data && feedback.data.length > 0 ? (

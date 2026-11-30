@@ -23,6 +23,7 @@ const KIND: Record<string, [IconName, PinTone]> = {
   org_status: ['shield-check', 'brand'],
   org_role: ['users', 'brand'],
   donor_request: ['heart', 'rose'],
+  org_announcement: ['bell', 'brand'],
   opportunity_moderated: ['alert', 'rose'],
   account_status: ['alert', 'rose'],
 }

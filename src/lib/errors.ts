@@ -50,6 +50,8 @@ export const WK_MESSAGES: Record<string, string> = {
   WK_DONOR_TOO_FEW: 'There are not enough available donors in this district to send a request.',
   WK_DONOR_LIMIT: 'You can have one open request, and three in 30 days.',
   WK_DONOR_REQUEST_NOT_FOUND: 'This request is closed or could not be found.',
+  WK_ANNOUNCEMENT_LIMIT: 'The daily limit for announcements is reached.',
+  WK_ANNOUNCEMENT_NOBODY: 'Nobody has a confirmed place on an upcoming shift here.',
   WK_EVIDENCE_REQUIRED: 'Please describe the supporting evidence.',
   WK_CORRECTION_CONFLICT: 'The hours changed meanwhile. Reload and check the current value.',
   WK_CONFLICT_OF_INTEREST: 'You cannot review an organization you belong to.',
