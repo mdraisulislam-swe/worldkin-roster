@@ -5,6 +5,7 @@
 const PRIVATE_PREFIXES = [
   '/me', '/dashboard', '/orgs', '/org', '/admin', // volunteer, organization and admin workspaces
   '/signin', '/login', '/signup', '/join', '/forgot-password', '/verify-email', '/auth', // account flows
+  '/record-check', // records shared by secret link
 ]
 
 export function robotsFor(pathname: string): string | null {

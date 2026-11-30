@@ -16,6 +16,8 @@ import { OrgOfferBlock } from '../components/SafetyPanels'
 import { SAFETY_V2_LIVE } from '../lib/safety'
 import { OrgRatingSummary } from '../components/OrgRatingSummary'
 import { REVIEWS_V2_LIVE } from '../lib/reviews'
+import { PublicChecks } from '../components/RecordShare'
+import { RECORDS_V2_LIVE } from '../lib/records'
 import { countryName } from '../lib/geo'
 
 const shortDate = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
@@ -166,6 +168,7 @@ export function OrganizationProfilePage() {
               <li>{o.status === 'verified'
                 ? <><OrgTrustNote name={o.name} status={o.status} />{o.reviewed_at && !isDemoOrg(o.name) ? <span className="text-ink-500"> Approved on {new Date(o.reviewed_at).toLocaleDateString()}.</span> : null}</>
                 : <>Not approved yet — it cannot publish opportunities until approved.</>}</li>
+              {RECORDS_V2_LIVE && o.status === 'verified' && <PublicChecks orgId={o.id} />}
               {fb.data?.[0] && <li>{fb.data[0].total_count} review{fb.data[0].total_count === 1 ? '' : 's'} from volunteers whose attendance was verified.</li>}
               {recentEv.data && recentEv.data.length > 0 && <li>{recentEv.data.length} public event{recentEv.data.length === 1 ? '' : 's'} held in the last 6 months.</li>}
             </ul>

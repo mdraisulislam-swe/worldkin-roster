@@ -8,6 +8,8 @@ import { Button, Card, EmptyState, ErrorState, LoadingState, PageHeader, Stat } 
 import { Icon } from '../components/Icon'
 import { ParticipationSection } from './VolunteerPages'
 import { CorrectionsList } from '../components/CorrectionsList'
+import { RecordShare } from '../components/RecordShare'
+import { RECORDS_V2_LIVE, downloadCsv, recordCsv } from '../lib/records'
 import { ATTENDANCE_V2_LIVE, getMyCorrections } from '../lib/attendance'
 import { summarizeExperience, type RecordRow } from '../lib/dashboard'
 import { hoursByMonth } from '../lib/calendarGrid'
@@ -39,7 +41,7 @@ export function RecordPage() {
     <div className="flex flex-col gap-6 [&>*:first-child]:mb-0">
       <PageHeader title="Verified experience passport"
         subtitle={<>{profile?.full_name ? <strong className="font-semibold text-ink-700">{profile.full_name}</strong> : null}{profile?.full_name ? ' · ' : ''}Hours and participation confirmed by organization staff{ATTENDANCE_V2_LIVE ? ' or a Worldkin administrator' : ''} — never self-reported. Generated {formatDateTime(new Date(now).toISOString())}.</>}
-        actions={<span className="print:hidden"><Button variant="secondary" onClick={() => window.print()}><Icon name="file-text" size={18} />Print / save as PDF</Button></span>} />
+        actions={<span className="flex flex-wrap gap-2 print:hidden">{rows.length > 0 && <Button variant="secondary" onClick={() => downloadCsv('worldkin-verified-record.csv', recordCsv(rows.map((r) => ({ date: (r.shifts?.starts_at ?? r.verified_at).slice(0, 10), opportunity: r.shifts?.opportunities?.title ?? 'Opportunity (no longer listed)', organization: r.organizations?.name ?? '', hours: Number(r.hours) }))))}>Export CSV</Button>}<Button variant="secondary" onClick={() => window.print()}><Icon name="file-text" size={18} />Print / save as PDF</Button></span>} />
       {impact.data && (
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           <Stat icon="award" label="Verified hours" value={Number(impact.data.verified_hours)} caption="all time" />
@@ -122,6 +124,7 @@ export function RecordPage() {
       </section>
       {corrections.isError && <div className="print:hidden"><ErrorState message={toAppError(corrections.error).message} onRetry={() => corrections.refetch()} /></div>}
       {corrections.data && corrections.data.length > 0 && <CorrectionsList items={corrections.data} />}
+      {RECORDS_V2_LIVE && <RecordShare participationId={null} />}
       <ParticipationSection />
     </div>
   )

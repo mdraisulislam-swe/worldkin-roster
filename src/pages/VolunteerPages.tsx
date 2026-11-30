@@ -12,6 +12,8 @@ import { useNow } from '../lib/useNow'
 import { MySafety } from '../components/SafetyPanels'
 import { SAFETY_V2_LIVE } from '../lib/safety'
 import { reviewText } from '../lib/reviews'
+import { RecordShare } from '../components/RecordShare'
+import { RECORDS_V2_LIVE } from '../lib/records'
 import { useDialog } from '../components/dialog'
 import { Alert, Button, Card, EmptyState, ErrorState, LoadingState, PageHeader, Select, StatusBadge, Tabs, TextArea, TextField } from '../components/ui'
 import { ATTENDANCE_V2_LIVE } from '../lib/attendance'
@@ -390,6 +392,7 @@ export function CertificatePage() {
         <Link to="/me/record" className="rounded-md px-3 py-2 text-sm text-brand-700 hover:bg-brand-50">Back</Link>
         <Button onClick={() => window.print()}>Print / save as PDF</Button>
       </div>
+      {RECORDS_V2_LIVE && <RecordShare participationId={id} />}
     </article>
   )
 }

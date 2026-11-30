@@ -51,6 +51,7 @@ const AdminOpportunitiesPage = page(() => import('../pages/AdminPlatformPages'),
 const AdminComplaintsPage = page(() => import('../pages/AdminPlatformPages'), 'AdminComplaintsPage')
 const AdminFeedbackPage = page(() => import('../pages/AdminPlatformPages'), 'AdminFeedbackPage')
 const AdminAttendancePage = page(() => import('../pages/AdminAttendancePage'), 'AdminAttendancePage')
+const RecordCheckPage = page(() => import('../pages/RecordCheckPage'), 'RecordCheckPage')
 const AdminSafetyPage = page(() => import('../pages/AdminSafetyPage'), 'AdminSafetyPage')
 const AdminSecurityPage = page(() => import('../pages/AdminSecurityPage'), 'AdminSecurityPage')
 
@@ -77,6 +78,7 @@ export const router = createBrowserRouter([
       { path: 'auth/confirmed', element: <AuthConfirmedPage /> },
       { path: 'auth/reset', element: <ResetPasswordPage /> },
       { path: 'join', element: <JoinPage /> },
+      { path: 'record-check', element: <RecordCheckPage /> },
       { path: 'verify-email', element: <VerifyEmailPage /> },
       { path: 'forgot-password', element: <ForgotPasswordPage /> },
       { path: 'dashboard', element: <DashboardRedirect /> },
