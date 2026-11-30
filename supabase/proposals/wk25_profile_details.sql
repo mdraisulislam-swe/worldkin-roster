@@ -9,7 +9,7 @@
 --  2. Two switches decide what an organization sees while the person has an ACTIVE application there: background (work and
 --     study) and blood group. Both start as 'private'. Location below country level and donor status are never shown.
 --  3. donor_availability: a separate, voluntary choice. A blood group never makes anyone a donor. Turning on needs a known
---     blood group and a region, and records when it was agreed; turning off always works. Removing the blood group or the
+--     blood group, a district (Bangladesh only for now) and the person's own 18+ statement, and records when it was agreed; turning off always works. Removing the blood group or the
 --     location, or a suspension, ends it. NOBODY ELSE CAN READ IT: there is no search yet.
 --  4. A new country clears the dependent location.
 -- A blood group is what the person wrote. It is not checked and says nothing about being able to donate.
@@ -47,7 +47,7 @@ create policy volunteer_details_own on public.volunteer_details for all to authe
 create table public.donor_availability (
   user_id    uuid primary key references public.profiles (id) on delete cascade,
   available  boolean not null default false,
-  agreed_at  timestamptz,
+  agreed_at  timestamptz, -- also when the person stated to be 18 or over
   updated_at timestamptz not null default now(),
   constraint donor_availability_agreed check (not available or agreed_at is not null)
 );
@@ -56,7 +56,7 @@ revoke all on table public.donor_availability from public, anon, authenticated;
 grant select on public.donor_availability to authenticated;
 create policy donor_availability_own on public.donor_availability for select to authenticated using (user_id = (select auth.uid()));
 
-create function public.set_donor_available(p_on boolean)
+create function public.set_donor_available(p_on boolean, p_adult boolean default false)
 returns boolean
 language plpgsql
 security definer
@@ -73,9 +73,12 @@ begin
   end if;
   if p_on then
     perform public._assert_active(v_uid);
+    if p_adult is not true then
+      raise exception 'WK_DONOR_ADULT' using errcode = 'P0001';
+    end if;
     -- Locked, so that it cannot change between this check and the insert.
     perform 1 from public.volunteer_details d join public.profiles p on p.id = d.user_id
-    where d.user_id = v_uid and d.blood_group is not null and d.blood_group <> 'unknown' and d.region is not null and p.country_code is not null
+    where d.user_id = v_uid and d.blood_group is not null and d.blood_group <> 'unknown' and d.district ~ '^BD-[0-9]{2}$' and p.country_code = 'BD'
     for update of d;
     if not found then
       raise exception 'WK_DONOR_INCOMPLETE' using errcode = 'P0001';
@@ -95,7 +98,7 @@ security definer
 set search_path = ''
 as $$
 begin
-  if tg_op = 'DELETE' or new.blood_group is null or new.blood_group = 'unknown' or new.region is null then
+  if tg_op = 'DELETE' or new.blood_group is null or new.blood_group = 'unknown' or new.district is null then
     update public.donor_availability a set available = false, agreed_at = null, updated_at = now() where a.user_id = old.user_id and a.available;
   end if;
   return null;
@@ -140,5 +143,5 @@ as $$
   where a.id = p_application_id and a.status in ('submitted', 'under_review', 'selected') and o.status = 'verified' and public.is_org_member(a.org_id);
 $$;
 
-revoke execute on function public.set_donor_available(boolean), public.applicant_background(uuid), public.tg_volunteer_details_donor(), public.tg_profile_place() from public, anon, authenticated;
-grant execute on function public.set_donor_available(boolean), public.applicant_background(uuid) to authenticated;
+revoke execute on function public.set_donor_available(boolean, boolean), public.applicant_background(uuid), public.tg_volunteer_details_donor(), public.tg_profile_place() from public, anon, authenticated;
+grant execute on function public.set_donor_available(boolean, boolean), public.applicant_background(uuid) to authenticated;

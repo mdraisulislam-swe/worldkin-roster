@@ -42,7 +42,7 @@ export function readDetails(f: FormData, country: string | null): { ok: true; va
   return Object.keys(errors).length ? { ok: false, errors } : { ok: true, value: v }
 }
 /** Same rule as the database. */
-export const canBeDonor = (d: Details, country: string | null | undefined) => !!country && !!d.region && !!d.blood_group && d.blood_group !== 'unknown'
+export const canBeDonor = (d: Details, country: string | null | undefined) => country === 'BD' && /^BD-\d\d$/.test(d.district ?? '') && !!d.blood_group && d.blood_group !== 'unknown'
 
 const raw = () => db() as unknown as SupabaseClient
 const live = () => { if (!PROFILE_V2_LIVE) throw new Error('Not available yet.') }
@@ -65,9 +65,10 @@ export async function saveDetails(userId: string, v: Details) {
   if (ins.error) throw toAppError(ins.error)
   if ((ins.data ?? []).length !== 1) throw new AppError('This was not saved. Reload the page and try again.', 'NOT_SAVED')
 }
+/** Turning on is the person's own statement to be 18 or over; the dialog asks for it. */
 export async function setDonorAvailable(on: boolean) {
   live()
-  const { error } = await raw().rpc('set_donor_available', { p_on: on })
+  const { error } = await raw().rpc('set_donor_available', { p_on: on, p_adult: on })
   if (error) throw toAppError(error)
 }
 export async function getApplicantBackground(applicationId: string): Promise<Partial<Details>> {

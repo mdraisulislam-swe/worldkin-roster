@@ -1,6 +1,7 @@
 import type { IconName } from '../components/Icon'
 import { ATTENDANCE_V2_LIVE } from './attendance'
 import { SAFETY_V2_LIVE } from './safety'
+import { DONOR_V2_LIVE } from './donor'
 
 /** Dashboard section links (data only; rendered by DashboardNav and WorkspaceLayout). */
 export type NavItem = { to: string; label: string; end?: boolean; badge?: number; icon?: IconName }
@@ -11,6 +12,7 @@ export const VOLUNTEER_NAV: NavItem[] = [
   { to: '/me/calendar', label: 'Calendar', icon: 'calendar' },
   { to: '/me/record', label: 'Hours & certificates', icon: 'award' },
   { to: '/me/notifications', label: 'Notifications', icon: 'bell' },
+  ...(DONOR_V2_LIVE ? [{ to: '/me/donor', label: 'Blood donor requests', icon: 'heart' as const }] : []),
   { to: '/me/complaints', label: 'Complaints', icon: 'flag' },
   { to: '/me/profile', label: 'Profile & settings', icon: 'user' },
 ]

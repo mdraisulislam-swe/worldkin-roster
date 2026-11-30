@@ -84,7 +84,7 @@ function DonorCard({ userId, on, ready }: { userId: string; on: boolean; ready: 
   const [error, setError] = useState<string | null>(null)
   async function change() {
     if (busy) return
-    if (!on && !(await dialog.confirm({ title: 'Mark yourself available as a blood donor?', message: 'This is voluntary and you can turn it off at any time. Nobody can see it yet: donor search does not exist. Before it does, you will be told what would be shown. Being available does not mean you are medically able to donate.', confirmLabel: 'I am available' }))) return
+    if (!on && !(await dialog.confirm({ title: 'Are you 18 or over, and available as a blood donor?', message: 'This is voluntary and you can turn it off at any time. Nobody sees your name or place: only a rounded number of donors in a district, and only from 5 on. You may receive requests and can decline each one. Your contact is shared only if you accept. Being available does not mean you are medically able to donate.', confirmLabel: 'I am 18 or over and available' }))) return
     setBusy(true); setError(null)
     try { await setDonorAvailable(!on) } catch (err) { setError(toAppError(err).message) } finally { setBusy(false); void qc.invalidateQueries({ queryKey: ['profile-details', userId] }) }
   }
@@ -93,7 +93,7 @@ function DonorCard({ userId, on, ready }: { userId: string; on: boolean; ready: 
       <h2 className="text-xl font-semibold">Available as a blood donor</h2>
       <p className="mt-1 text-sm text-ink-700">A separate, voluntary choice. Now: <strong>{on ? 'available' : 'not available'}</strong>. Worldkin does not check medical eligibility and is not an emergency service.</p>
       {error && <div className="mt-3"><Alert tone="error">{error}</Alert></div>}
-      {!on && !ready && <p className="mt-2 text-sm text-ink-500">Needs a saved country, region and known blood group.</p>}
+      {!on && !ready && <p className="mt-2 text-sm text-ink-500">Needs Bangladesh, a saved district and a known blood group. Other countries are not supported yet.</p>}
       <div className="mt-3"><Button variant={on ? 'secondary' : 'primary'} busy={busy} disabled={!on && !ready} onClick={() => void change()}>{on ? 'Turn off' : 'Turn on'}</Button></div>
     </Card>
   )

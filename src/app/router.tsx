@@ -51,6 +51,7 @@ const AdminOpportunitiesPage = page(() => import('../pages/AdminPlatformPages'),
 const AdminComplaintsPage = page(() => import('../pages/AdminPlatformPages'), 'AdminComplaintsPage')
 const AdminFeedbackPage = page(() => import('../pages/AdminPlatformPages'), 'AdminFeedbackPage')
 const AdminAttendancePage = page(() => import('../pages/AdminAttendancePage'), 'AdminAttendancePage')
+const DonorPage = page(() => import('../pages/DonorPage'), 'DonorPage')
 const RecordCheckPage = page(() => import('../pages/RecordCheckPage'), 'RecordCheckPage')
 const AdminSafetyPage = page(() => import('../pages/AdminSafetyPage'), 'AdminSafetyPage')
 const AdminSecurityPage = page(() => import('../pages/AdminSecurityPage'), 'AdminSecurityPage')
@@ -99,6 +100,7 @@ export const router = createBrowserRouter([
           { path: 'applications', element: <MyApplicationsPage /> },
           { path: 'notifications', element: <NotificationsPage /> },
           { path: 'complaints', element: <ComplaintsPage /> },
+          { path: 'donor', element: <DonorPage /> },
         ],
       },
       // Printable certificate stays outside the workspace shell.

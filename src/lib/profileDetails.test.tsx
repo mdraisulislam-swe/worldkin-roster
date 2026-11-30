@@ -41,9 +41,9 @@ it('reading: fields that do not fit are cleared, and mismatched places are refus
   expect(d.readDetails(form({ employment_status: 'unemployed', workplace: 'x' }), 'US')).toMatchObject({ ok: true, value: { employment_status: 'unemployed', workplace: null } })
 })
 it('a blood group alone is not a donor choice; "unknown" or no region is not enough', () => {
-  const full = { ...d.EMPTY_DETAILS, region: 'BD-C', blood_group: 'O+' as const }
+  const full = { ...d.EMPTY_DETAILS, region: 'BD-C', district: 'BD-13', blood_group: 'O+' as const }
   expect(d.canBeDonor(full, 'BD')).toBe(true); expect(d.canBeDonor(full, null)).toBe(false)
-  expect(d.canBeDonor({ ...full, blood_group: 'unknown' }, 'BD')).toBe(false); expect(d.canBeDonor({ ...full, region: null }, 'BD')).toBe(false)
+  expect(d.canBeDonor({ ...full, blood_group: 'unknown' }, 'BD')).toBe(false); expect(d.canBeDonor({ ...full, district: null }, 'BD')).toBe(false); expect(d.canBeDonor(full, 'NP')).toBe(false)
   const h = html(<ProfileDetails userId="u" country="BD" />, ['profile-details', 'u'], { details: full, donor: false })
   expect(h).toContain('not available'); expect(h).toContain('does not make you a blood donor'); expect(h).toContain('Unknown / Not sure'); expect(h).toContain('not an emergency service')
 })
