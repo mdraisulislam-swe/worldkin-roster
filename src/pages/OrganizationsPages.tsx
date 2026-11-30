@@ -141,14 +141,14 @@ export function OrganizationProfilePage() {
           </section>
           <section aria-labelledby="opps-h">
             <h2 id="opps-h" className="mb-3 text-lg font-semibold">Open opportunities</h2>
-            {opps.isPending ? <CardSkeletons count={2} /> : opps.data && opps.data.length > 0 ? (
+            {opps.isPending ? <CardSkeletons count={2} /> : opps.isLoadingError ? <ErrorState message={toAppError(opps.error).message} onRetry={() => void opps.refetch()} /> : opps.data && opps.data.length > 0 ? (
               <ul className="grid gap-4 md:grid-cols-2">{opps.data.map((x) => <li key={x.id}><OpportunityCardView o={x} now={now} /></li>)}</ul>
             ) : <EmptyState title="No open opportunities right now" />}
           </section>
           <section aria-labelledby="fb-h">
             <h2 id="fb-h" className="mb-3 text-lg font-semibold">Volunteer feedback</h2>
             <p className="mb-3 text-sm text-ink-500">Only volunteers whose participation was verified can leave feedback.</p>
-            {REVIEWS_V2_LIVE ? <OrgRatingSummary orgId={o.id} /> : fb.isPending ? <LoadingState label="Loading feedback" /> : fb.data && fb.data.length > 0 ? (
+            {REVIEWS_V2_LIVE ? <OrgRatingSummary orgId={o.id} /> : fb.isPending ? <LoadingState label="Loading feedback" /> : fb.isLoadingError ? <ErrorState message={toAppError(fb.error).message} onRetry={() => void fb.refetch()} /> : fb.data && fb.data.length > 0 ? (
               <ul className="flex flex-col gap-3">
                 {fb.data.map((f) => (
                   <li key={f.feedback_id}><Card>

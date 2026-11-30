@@ -207,7 +207,7 @@ export function OrgPage() {
       {COMMS_V2_LIVE && <OrgReport orgId={orgId} />}
       <section aria-labelledby="fb-h">
         <h2 id="fb-h" className="mb-3 text-xl font-semibold">Volunteer feedback</h2>
-        {REVIEWS_V2_LIVE ? <OrgRatingSummary orgId={orgId} /> : feedback.isPending ? <LoadingState label="Loading feedback" /> : feedback.data && feedback.data.length > 0 ? (
+        {REVIEWS_V2_LIVE ? <OrgRatingSummary orgId={orgId} /> : feedback.isPending ? <LoadingState label="Loading feedback" /> : feedback.isLoadingError ? <ErrorState message={toAppError(feedback.error).message} onRetry={() => void feedback.refetch()} /> : feedback.data && feedback.data.length > 0 ? (
           <>
             <p className="mb-2 text-sm text-ink-700">Average ★ {feedback.data[0].average_rating} from {feedback.data[0].total_count} verified participant{feedback.data[0].total_count === 1 ? '' : 's'}.</p>
             <ul className="flex flex-col gap-2">

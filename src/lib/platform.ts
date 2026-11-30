@@ -174,11 +174,27 @@ export async function getOrgPrivate(orgId: string) {
   const list = await rows<OrgPrivate>(raw().from('organization_private').select('*').eq('org_id', orgId).limit(1))
   return list[0] ?? null
 }
-export const saveOrgPrivate = (orgId: string, v: Omit<OrgPrivate, 'org_id'>) => saveOwnRow('organization_private', 'org_id', orgId, v)
+export const saveOrgPrivate = (orgId: string, v: Partial<Omit<OrgPrivate, 'org_id' | 'verification_docs'>>) => saveOwnRow('organization_private', 'org_id', orgId, v)
 export async function updateOrganizationPublic(orgId: string, v: Record<string, unknown>) {
   const { data, error } = await raw().from('organizations').update(v).eq('id', orgId).select('id')
   if (error) throw toAppError(error)
   if (data?.length !== 1) throw notSaved()
+}
+/** Adds one document only if nobody changed the row since it was read; otherwise reads again (D04). */
+export async function addVerificationDoc(orgId: string, path: string) {
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const [row] = await rows<{ verification_docs: string[]; updated_at: string }>(raw().from('organization_private').select('verification_docs, updated_at').eq('org_id', orgId).limit(1))
+    const docs = row?.verification_docs ?? []
+    if (docs.includes(path)) return
+    if (docs.length >= 5) throw new AppError('At most 5 documents.', 'TOO_MANY_DOCS')
+    const verification_docs = [...docs, path]
+    const { data, error } = row
+      ? await raw().from('organization_private').update({ verification_docs }).eq('org_id', orgId).eq('updated_at', row.updated_at).select('org_id')
+      : await raw().from('organization_private').insert({ org_id: orgId, verification_docs }).select('org_id')
+    if (error && (row || error.code !== '23505')) throw toAppError(error)
+    if (data?.length === 1) return
+  }
+  throw new AppError('The document list was not saved, because it was being changed or you no longer have permission. Reload the page and try again.', 'NOT_SAVED')
 }
 export async function uploadVerificationDoc(orgId: string, file: File): Promise<string> {
   if (!/^(application\/pdf|image\/(png|jpeg))$/.test(file.type)) throw new AppError('Upload a PDF, PNG or JPEG file.', 'INVALID_FILE')

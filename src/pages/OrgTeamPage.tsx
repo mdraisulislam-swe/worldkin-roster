@@ -113,6 +113,7 @@ export function OrgTeamPage() {
               <div><Button type="submit" busy={invite.isPending}>Send invite</Button></div>
             </form>
           </Card>
+          {invites.isLoadingError && <ErrorState message={toAppError(invites.error).message} onRetry={() => void invites.refetch()} />}
           {invites.data && invites.data.length > 0 && (
             <ul className="flex flex-col gap-2">
               {invites.data.map((i) => {

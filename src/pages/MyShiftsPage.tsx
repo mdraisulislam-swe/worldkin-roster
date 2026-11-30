@@ -115,6 +115,7 @@ export function MyShiftsPage() {
         </div>
       </section>
 
+      {invites.isLoadingError && <ErrorState message={toAppError(invites.error).message} onRetry={() => void invites.refetch()} />}
       {invites.data && invites.data.length > 0 && (
         <section aria-labelledby="inv-h">
           <h2 id="inv-h" className="mb-3 text-xl font-semibold">Organization invites</h2>

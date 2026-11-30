@@ -4,7 +4,7 @@ import { Link, useParams, useSearchParams } from 'react-router'
 import { useAuth } from '../auth/AuthProvider'
 import { getOpportunityShifts, getOrgOpportunities } from '../lib/api'
 import {
-  APPLICATION_STATUS_LABELS, ORG_TYPES, ORG_TYPE_LABELS, getOrgApplications, getOrgPrivate, getOrganizationFull, reviewApplication,
+  APPLICATION_STATUS_LABELS, ORG_TYPES, addVerificationDoc, ORG_TYPE_LABELS, getOrgApplications, getOrgPrivate, getOrganizationFull, reviewApplication,
   revokeOffer, saveOrgPrivate, sendOffer, signedDocUrl, updateOrganizationPublic, uploadVerificationDoc,
   type ApplicationStatus, type OrgApplication,
 } from '../lib/platform'
@@ -202,7 +202,7 @@ function ApplicantRow({ a, onDone, onError }: { a: OrgApplication; onDone: (t: s
                   offer.mutate({ shiftId, message: message || null }, { onSuccess: (r) => onDone(`Offer sent. It expires ${formatDateTime(r.expires_at)} (72 hours or the shift start, whichever is first).`) })
                 }}>
                   <p className="text-sm font-medium">Select and send an offer</p>
-                  {shifts.isPending ? <LoadingState label="Loading shifts" /> : futureShifts.length === 0 ? (
+                  {shifts.isPending ? <LoadingState label="Loading shifts" /> : shifts.isLoadingError ? <ErrorState message={toAppError(shifts.error).message} onRetry={() => void shifts.refetch()} /> : futureShifts.length === 0 ? (
                     <p className="text-sm text-ink-500">No upcoming shifts. <Link className="underline" to={`/org/${orgId}/opportunities/${a.opportunity_id}`}>Add a shift</Link> to this opportunity first.</p>
                   ) : (
                     <>
@@ -251,7 +251,7 @@ export function OrgSettingsPage() {
     try {
       const d = parsed.data
       await updateOrganizationPublic(orgId, { org_type: d.org_type, city: d.city, phone: d.phone, official_email: d.official_email, description: description || null, website: website || null })
-      await saveOrgPrivate(orgId, { address: d.address, registration_id: d.registration_id, representative_name: d.representative_name, representative_role: d.representative_role, verification_docs: priv.data?.verification_docs ?? [] })
+      await saveOrgPrivate(orgId, { address: d.address, registration_id: d.registration_id, representative_name: d.representative_name, representative_role: d.representative_role })
       setNotice({ tone: 'success', text: 'Saved.' }); reload(); await refresh()
     } catch (err) {
       setNotice({ tone: 'error', text: toAppError(err).message })
@@ -270,14 +270,10 @@ export function OrgSettingsPage() {
     if (!file) return
     setNotice(null)
     try {
-      const docs = priv.data?.verification_docs ?? []
+      const docs = (await getOrgPrivate(orgId))?.verification_docs ?? []
       if (docs.length >= 5) throw new Error('At most 5 documents.')
       const path = await uploadVerificationDoc(orgId, file)
-      await saveOrgPrivate(orgId, {
-        address: priv.data?.address ?? null, registration_id: priv.data?.registration_id ?? null,
-        representative_name: priv.data?.representative_name ?? null, representative_role: priv.data?.representative_role ?? null,
-        verification_docs: [...docs, path],
-      })
+      await addVerificationDoc(orgId, path)
       setNotice({ tone: 'success', text: 'Document uploaded. Platform administrators can now review it.' }); reload()
     } catch (err) {
       setNotice({ tone: 'error', text: toAppError(err).message })
@@ -286,6 +282,8 @@ export function OrgSettingsPage() {
 
   if (org.isPending || priv.isPending) return <LoadingState />
   if (org.isError) return <ErrorState message={toAppError(org.error).message} onRetry={() => org.refetch()} />
+  // Empty private fields after a failed load would erase the saved details.
+  if (priv.isLoadingError) return <ErrorState message={toAppError(priv.error).message} onRetry={() => void priv.refetch()} />
   const o = org.data, p = priv.data
   return (
     <div className="flex min-w-0 flex-col gap-6 [&>*:first-child]:mb-0">

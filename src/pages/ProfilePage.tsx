@@ -5,7 +5,7 @@ import { useAuth } from '../auth/AuthProvider'
 import { toAppError } from '../lib/errors'
 import { fieldErrors, volunteerProfileSchema } from '../lib/validation'
 import { getMyPhone, saveMyPhone, updateProfileFull, type ProfileExtra } from '../lib/platform'
-import { Alert, Button, Card, LoadingState, PageHeader, Select, TextArea, TextField } from '../components/ui'
+import { Alert, Button, Card, ErrorState, LoadingState, PageHeader, Select, TextArea, TextField } from '../components/ui'
 import { ImageUpload } from '../components/ImageUpload'
 import { Icon } from '../components/Icon'
 import { ProfileDetails } from '../components/ProfileDetails'
@@ -24,6 +24,8 @@ export function ProfilePage() {
   const [notice, setNotice] = useState<{ tone: 'success' | 'error'; text: string } | null>(null)
   const [busy, setBusy] = useState(false)
   if (!profile || phone.isPending) return <LoadingState label="Loading profile" />
+  // An empty phone field after a failed load would erase the saved number.
+  if (phone.isLoadingError) return <ErrorState message={toAppError(phone.error).message} onRetry={() => void phone.refetch()} />
   const p = profile as typeof profile & ProfileExtra
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
@@ -129,7 +131,7 @@ function BloodGroupCard({ uid }: { uid: string }) {
       <p className="mb-3 flex items-start gap-1.5 text-xs text-ink-500"><Icon name="lock" size={12} className="mt-0.5" />Private: only you and Worldkin administrators can see it. It is never shown to organizations or on your public profile.</p>
       {!MEDIA_V2_LIVE ? (
         <p className="text-sm text-ink-700">Not available yet — it needs a database update that is awaiting approval.</p>
-      ) : q.isPending ? <LoadingState label="Loading" /> : (
+      ) : q.isPending ? <LoadingState label="Loading" /> : q.isLoadingError ? <ErrorState message={toAppError(q.error).message} onRetry={() => void q.refetch()} /> : (
         <form className="flex flex-wrap items-end gap-2" onSubmit={onSubmit} key={q.data ?? 'none'}>
           <div className="min-w-0 flex-1"><Select label="Blood group" name="blood_group" defaultValue={q.data ?? ''}
             options={[{ value: '', label: 'Prefer not to say' }, ...BLOOD_GROUPS.map((b) => ({ value: b, label: b }))]} /></div>
