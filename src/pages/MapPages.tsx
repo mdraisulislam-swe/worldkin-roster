@@ -74,7 +74,7 @@ export function MapPage() {
 
   return (
     <div className="flex min-w-0 flex-col gap-5">
-      <PageHeader title="Explore on the map" subtitle="Opportunities, events and verified organizations on a real world map. Drag, zoom and choose a country." />
+      <PageHeader title="Explore on the map" subtitle="Opportunities, events and approved organizations on a real world map. Drag, zoom and choose a country." />
       <div className="flex flex-wrap items-end gap-3">
         <div className="flex flex-wrap gap-2" role="group" aria-label="Show on map">
           {KINDS.map(([k, l]) => (
@@ -165,15 +165,15 @@ export function EmergencyPage() {
 
   return (
     <div className="flex min-w-0 flex-col gap-6">
-      <PageHeader title="Emergency Volunteer Call" subtitle="When a verified organization needs urgent local help, volunteers who opted in nearby can say they’re available." />
+      <PageHeader title="Emergency Volunteer Call" subtitle="When an approved organization needs urgent local help, volunteers who opted in nearby can say they’re available." />
       <div role="note" className="flex items-start gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-rose-900">
         <Icon name="siren" size={22} />
-        <p className="text-[15px]"><strong>Worldkin Roster is not an emergency service.</strong> If anyone is in danger, contact your local emergency number first. This network only helps verified organizations find willing volunteers; a response is never guaranteed.</p>
+        <p className="text-[15px]"><strong>Worldkin Roster is not an emergency service.</strong> If anyone is in danger, contact your local emergency number first. This network only helps approved organizations find willing volunteers; a response is never guaranteed.</p>
       </div>
 
       <ul className="grid gap-4 md:grid-cols-3">
         {([['user', 'Volunteers opt in', 'Off by default. Volunteers choose skills, availability and an approximate area (~5 km) — never an exact address.'],
-          ['shield-check', 'Verified requests only', 'Only admins or coordinators of verified organizations can post, with rate limits and a maximum lifetime of 72 hours.'],
+          ['shield-check', 'Approved organizations only', 'Only admins or coordinators of approved organizations can post, with rate limits and a maximum lifetime of 72 hours.'],
           ['lock', 'Contact on the volunteer’s terms', 'Organizations see counts only until a volunteer answers “I’m available”; then only that organization sees their first name and chosen contact.']] as const).map(([i, t, d]) => (
           <li key={t}><Card className="h-full"><span className="grid h-10 w-10 place-items-center rounded-lg bg-brand-50 text-brand-700"><Icon name={i} size={20} /></span><h2 className="mt-3 font-semibold">{t}</h2><p className="mt-1 text-sm text-ink-700">{d}</p></Card></li>
         ))}
@@ -188,9 +188,9 @@ export function EmergencyPage() {
           <Card className="sm:p-7">
             <h2 id="em-form-h" className="text-xl font-semibold">Post an urgent request</h2>
             {!session ? (
-              <p className="mt-2 text-sm text-ink-700"><Link className="text-brand-700 underline" to="/signin?as=org&next=/emergency">Sign in as an organization</Link> to post. Requests can only come from verified organizations.</p>
+              <p className="mt-2 text-sm text-ink-700"><Link className="text-brand-700 underline" to="/signin?as=org&next=/emergency">Sign in as an organization</Link> to post. Requests can only come from approved organizations.</p>
             ) : verifiedOrgs.length === 0 ? (
-              <p className="mt-2 text-sm text-ink-700">Only admins or coordinators of a <strong>verified</strong> organization can post requests. Your account has no such role.</p>
+              <p className="mt-2 text-sm text-ink-700">Only admins or coordinators of an <strong>approved</strong> organization can post requests. Your account has no such role.</p>
             ) : (
               <form className="mt-4 flex flex-col gap-4" onSubmit={onSubmit} noValidate>
                 <Select label="Organization" name="org_id" options={verifiedOrgs.map((m) => ({ value: m.org_id, label: m.organization?.name ?? m.org_id }))} />
@@ -264,7 +264,7 @@ export function MediaPage() {
   const groups = [['platform', 'About the platform'], ['volunteer', 'For volunteers'], ['organization', 'For organizations']] as const
   return (
     <div className="flex min-w-0 flex-col gap-8">
-      <PageHeader title="Stories & media" subtitle="Videos about how Worldkin Roster works. Photos and stories from verified organizations will appear after moderation." />
+      <PageHeader title="Stories & media" subtitle="Videos about how Worldkin Roster works. Photos and stories from approved organizations will appear after moderation." />
       {groups.map(([cat, title]) => {
         const items = VIDEOS.filter((v) => v.category === cat)
         return (

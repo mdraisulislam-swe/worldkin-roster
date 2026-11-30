@@ -7,6 +7,7 @@ import { CAUSE_LABELS, slugify } from '../lib/format'
 import { fieldErrors, organizationDetailsSchema, organizationSchema } from '../lib/validation'
 import { ORG_TYPES, ORG_TYPE_LABELS, createOrganizationFull } from '../lib/platform'
 import { Alert, Button, Card, EmptyState, PageHeader, Select, StatusBadge, TextArea, TextField } from '../components/ui'
+import { OrgTrustBadge } from '../components/OrgTrustBadge'
 
 export function MyOrgsPage() {
   const { memberships } = useAuth()
@@ -27,7 +28,7 @@ export function MyOrgsPage() {
                   <Link className="font-medium hover:underline" to={`/org/${m.org_id}`}>{m.organization?.name ?? 'Organization'}</Link>
                   <p className="text-sm text-ink-500">{m.role === 'org_admin' ? 'Organization admin' : 'Coordinator'}</p>
                 </div>
-                {m.organization && <StatusBadge status={m.organization.status} />}
+                {m.organization && (m.organization.status === 'verified' ? <OrgTrustBadge name={m.organization.name} status="verified" /> : <StatusBadge status={m.organization.status} />)}
               </Card>
             </li>
           ))}

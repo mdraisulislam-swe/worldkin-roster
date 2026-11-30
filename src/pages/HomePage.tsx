@@ -10,6 +10,7 @@ import { useNow } from '../lib/useNow'
 import { CardSkeletons, CompensationBadge, OpportunityCardView } from '../components/cards'
 import { EmptyState } from '../components/ui'
 import { OpportunityCarousel } from '../components/OpportunityCarousel'
+import { OrgTrustBadge } from '../components/OrgTrustBadge'
 import { eventTitle, getUpcomingEvents, type PublicEvent } from '../lib/events'
 
 export function HomePage() {
@@ -28,7 +29,7 @@ export function HomePage() {
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-sage-200">Volunteering · internships · community programmes</p>
           <h1 id="hero-h" className="text-5xl font-bold leading-[1.05] tracking-tight sm:text-6xl">Everyone is kin.</h1>
           <p className="max-w-xl text-lg leading-relaxed text-sage-200">
-            Find meaningful opportunities with verified organizations — voluntary, stipend-based and paid — take part, and build a
+            Find meaningful opportunities with approved organizations — voluntary, stipend-based and paid — take part, and build a
             record of experience the organization itself confirms.
           </p>
           <HeroSearch />
@@ -46,7 +47,7 @@ export function HomePage() {
           <img src="https://images.unsplash.com/photo-1559027615-cd4628902d4a?auto=format&fit=crop&w=1200&q=70" alt=""
             loading="eager" className="absolute inset-0 h-full w-full object-cover" onError={(e) => { e.currentTarget.style.display = 'none' }} />
           <span className="absolute right-4 top-4 inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-emerald-800 shadow">
-            <Icon name="shield-check" size={15} />Every organization is verified
+            <Icon name="check-circle" size={15} />Organizations are approved before publishing
           </span>
         </div>
       </section>
@@ -59,7 +60,7 @@ export function HomePage() {
         <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           {([
             ['Volunteers', stats.data?.volunteers, 'users', 'registered'],
-            ['Verified organizations', stats.data?.verified_organizations, 'shield-check', 'reviewed before publishing'],
+            ['Approved organizations', stats.data?.verified_organizations, 'check-circle', 'approved before publishing'],
             ['Active opportunities', stats.data?.active_opportunities, 'briefcase', 'open now'],
             ['Completed events', stats.data?.completed_events, 'check-circle', 'finished shifts'],
             ['Countries', stats.data?.countries, 'globe', 'with listings'],
@@ -80,7 +81,7 @@ export function HomePage() {
         <h2 id="why-h" className="mt-1 text-2xl font-bold tracking-tight">A connected journey, not just a listings board</h2>
         <div className="mt-5 grid gap-4 md:grid-cols-3">
           {([
-            ['shield-check', 'Verified organizations', 'Every organization is reviewed before it can publish, and its trust record is public.'],
+            ['check-circle', 'Approved organizations', 'An organization needs approval before it can publish. Approval does not confirm registration or safeguarding.'],
             ['users', 'Fair, capacity-safe selection', 'Seats can never be overbooked; waitlists are first-come and transparent.'],
             ['award', 'Experience you can prove', 'Hours are confirmed by organization staff — never self-reported — and collect in your passport.'],
           ] as const).map(([icon, title, text]) => (
@@ -95,7 +96,7 @@ export function HomePage() {
 
       <OpportunityCarousel />
 
-      {/* Upcoming events (left) and verified organizations (right) — reference layout. Real data only. */}
+      {/* Upcoming events (left) and approved organizations (right) — reference layout. Real data only. */}
       <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)] lg:gap-8">
         <section aria-labelledby="events-h" className="min-w-0">
           <div className="mb-4 flex items-end justify-between gap-3">
@@ -110,11 +111,11 @@ export function HomePage() {
         </section>
         <section aria-labelledby="orgs-h" className="min-w-0">
           <div className="mb-4 flex flex-wrap items-end justify-between gap-x-3 gap-y-1">
-            <h2 id="orgs-h" className="text-2xl font-semibold tracking-tight sm:text-[28px]">Verified organizations</h2>
+            <h2 id="orgs-h" className="text-2xl font-semibold tracking-tight sm:text-[28px]">Approved organizations</h2>
             <Link to="/organizations" className="whitespace-nowrap text-sm font-medium text-brand-700 underline underline-offset-4 lg:hidden">All organizations</Link>
           </div>
           {orgs.isPending ? <CardSkeletons count={2} /> : orgs.isError ? <EmptyState title="Organizations could not be loaded" /> : orgs.data.rows.length === 0 ? (
-            <EmptyState title="No verified organizations yet" />
+            <EmptyState title="No approved organizations yet" />
           ) : (
             <ul className="grid gap-3 md:grid-cols-2 lg:grid-cols-1">{orgs.data.rows.slice(0, 3).map((o) => <li key={o.id}><HomeOrgCard o={o} /></li>)}</ul>
           )}
@@ -155,7 +156,7 @@ export function HomePage() {
             <span aria-hidden>✳</span>Future module
           </span>
           <h2 className="font-display text-2xl font-bold tracking-tight text-white sm:text-[28px]">Emergency volunteer network</h2>
-          <p className="text-[15px] leading-relaxed text-sage-200">Opt in to be alerted when verified organizations need nearby help. Not an emergency service — always call local emergency numbers first.</p>
+          <p className="text-[15px] leading-relaxed text-sage-200">Opt in to be alerted when approved organizations need nearby help. Not an emergency service — always call local emergency numbers first.</p>
           <div className="mt-auto pt-2">
             <Link to="/emergency" className="inline-flex min-h-11 items-center rounded-lg bg-white px-5 text-[15px] font-semibold text-forest-900 hover:bg-sage-200">
               Learn how it would work
@@ -246,7 +247,7 @@ function HomeEventRow({ e, now }: { e: PublicEvent; now: number }) {
         <span className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="font-semibold text-ink-900 sm:text-[17px]">{eventTitle(e)}</span>
           <span className="text-[13px] text-ink-500">
-            {o.organizations?.name}{' · '}{where}{' · '}{o.banner_url && !live ? `${dayFmt.format(new Date(e.starts_at))} ` : ''}{timeFmt.format(new Date(e.starts_at))}–{timeFmt.format(new Date(e.ends_at))}
+            {o.organizations?.name}{' '}<OrgTrustBadge name={o.organizations?.name} status={o.organizations?.status} compact />{' · '}{where}{' · '}{o.banner_url && !live ? `${dayFmt.format(new Date(e.starts_at))} ` : ''}{timeFmt.format(new Date(e.starts_at))}–{timeFmt.format(new Date(e.ends_at))}
           </span>
           <span className="sm:hidden"><CompensationBadge type={o.compensation_type} /></span>
         </span>
@@ -257,7 +258,7 @@ function HomeEventRow({ e, now }: { e: PublicEvent; now: number }) {
   )
 }
 
-/** Organization card: uploaded logo (or initials), type · cause · city, verified, open opportunities, genuine reviews only. */
+/** Organization card: uploaded logo (or initials), type · cause · city, trust label, open opportunities, genuine reviews only. */
 function HomeOrgCard({ o }: { o: OrgCard }) {
   const initials = o.name.replace(/\(.*?\)/g, '').trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('')
   return (
@@ -268,7 +269,7 @@ function HomeOrgCard({ o }: { o: OrgCard }) {
         <h3 className="font-semibold leading-snug text-ink-900 sm:text-[17px]"><Link className="hover:text-brand-700 hover:underline" to={`/organizations/${o.slug}`}>{o.name}</Link></h3>
         <p className="mt-0.5 text-[13px] text-ink-500">{ORG_TYPE_LABELS[o.org_type]} · {CAUSE_LABELS[o.cause]}{o.city ? ` · ${o.city}` : ''}</p>
         <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[13px]">
-          <span className="inline-flex items-center gap-1 font-semibold text-brand-700"><Icon name="shield-check" size={14} />Verified</span>
+          <OrgTrustBadge name={o.name} status="verified" />
           <span className="rounded-full bg-neutral-100 px-2.5 py-0.5 font-semibold text-ink-700">{o.published_opportunities} open opportunit{o.published_opportunities === 1 ? 'y' : 'ies'}</span>
         </div>
         {o.review_count > 0 && o.average_rating != null && (

@@ -273,7 +273,7 @@ export function JoinPage() {
         <Link to="/signup?as=organization" className="group rounded-2xl border border-neutral-100 bg-white p-6 shadow-[0_1px_2px_rgba(20,26,34,0.04)] transition-colors hover:border-brand-600">
           <span aria-hidden className="mb-4 grid h-11 w-11 place-items-center rounded-xl bg-terracotta-500/10 text-terracotta-700"><Icon name="building" /></span>
           <span className="flex items-center justify-between font-display text-lg font-bold text-ink-900">Join as an organization <Icon name="chevron-right" size={18} className="text-ink-500 group-hover:text-brand-700" /></span>
-          <span className="mt-1 block text-sm text-ink-700">Register, get verified, publish opportunities, select volunteers and track attendance.</span>
+          <span className="mt-1 block text-sm text-ink-700">Register, get approved, publish opportunities, select volunteers and track attendance.</span>
         </Link>
       </div>
       <p className="mt-6 text-sm text-ink-500">Already have an account? <Link className="text-brand-700 underline" to="/signin">Sign in</Link></p>

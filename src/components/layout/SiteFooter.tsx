@@ -15,7 +15,7 @@ const COLUMNS: { title: string; items: Item[] }[] = [
   ] },
   { title: 'For organizations', items: [
     { label: 'Register an organization', to: '/signup?as=organization' }, { label: 'Organization sign in', to: '/signin?as=org' },
-    { label: 'How verification works' },
+    { label: 'How approval works' },
   ] },
   { title: 'Trust & platform', items: [
     { label: 'About Worldkin' }, { label: 'Contact' }, { label: 'FAQ' }, { label: 'Privacy policy' }, { label: 'Terms of service' },
@@ -33,7 +33,7 @@ export function SiteFooter() {
             Worldkin Roster
           </Link>
           <p className="mt-3 max-w-sm text-sm leading-relaxed text-sage-200/85">
-            One profile for volunteering, internships and community programmes — with experience confirmed by verified organizations.
+            One profile for volunteering, internships and community programmes — with experience confirmed by approved organizations.
           </p>
           <SocialLinks />
           <p className="mt-3 text-xs text-sage-200/60">Social links appear only once official accounts are supplied.</p>

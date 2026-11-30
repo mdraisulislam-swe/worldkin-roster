@@ -12,6 +12,8 @@ import { useNow } from '../lib/useNow'
 import { CompensationBadge, OrgLogo } from '../components/cards'
 import { Button, CapacityMeter, Card, EmptyState, ErrorState, LoadingState, PageHeader, Select } from '../components/ui'
 import { Icon } from '../components/Icon'
+import { OrgTrustBadge, OrgTrustNote } from '../components/OrgTrustBadge'
+import { APPROVED_SHORT } from '../lib/orgTrust'
 import { CoverImage } from '../components/CoverImage'
 import { countryName } from '../lib/geo'
 import { seatStats } from '../lib/seats'
@@ -42,7 +44,7 @@ function EventRow({ e, live = false }: { e: PublicEvent; live?: boolean }) {
         <span className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="font-semibold text-ink-900">{eventTitle(e)}</span>
           <span className="text-xs text-ink-500">
-            {org?.name}{org?.status === 'verified' && <span className="ml-1 inline-flex align-[-2px] text-brand-700" title="Verified by Worldkin"><Icon name="shield-check" size={13} /><span className="sr-only"> verified organization</span></span>}
+            {org?.name}{org && <span className="ml-1"><OrgTrustBadge name={org.name} status={org.status} compact /></span>}
             {' · '}{place(e)} · {timeFmt.format(new Date(e.starts_at))}–{timeFmt.format(new Date(e.ends_at))}
           </span>
           <span className="text-xs text-ink-500">{CAUSE_LABELS[o.cause]}</span>
@@ -70,7 +72,7 @@ export function EventsPage() {
 
   return (
     <div className="flex flex-col gap-6 [&>*:first-child]:mb-0">
-      <PageHeader title="Events" subtitle="Shifts and activities from verified organizations. Open an event to join or apply." />
+      <PageHeader title="Events" subtitle={`Shifts and activities from approved organizations. Open an event to join or apply. ${APPROVED_SHORT}`} />
       <Card>
         <div className="grid gap-3 sm:grid-cols-3">
           <Select label="Cause" value={cause} onChange={(e) => setFilter('cause', e.currentTarget.value)}
@@ -100,7 +102,7 @@ export function EventsPage() {
           <h2 id="upcoming-h" className="mb-4 text-xl font-semibold">Upcoming <span className="text-sm font-normal text-ink-500">· next 60 days</span></h2>
           {upcoming.length === 0 ? (
             <EmptyState title={filtered ? 'No upcoming events match these filters' : 'No upcoming events yet'}>
-              {filtered ? 'Try clearing a filter.' : <>New events appear here as verified organizations schedule them. <Link className="text-brand-700 underline" to="/explore">Explore opportunities</Link></>}
+              {filtered ? 'Try clearing a filter.' : <>New events appear here as approved organizations schedule them. <Link className="text-brand-700 underline" to="/explore">Explore opportunities</Link></>}
             </EmptyState>
           ) : (
             <div className="flex flex-col gap-6">
@@ -161,7 +163,7 @@ export function EventDetailPage() {
               <div><dt className="text-xs text-ink-500">Date and time</dt><dd className="font-medium">{formatShiftWindow(e.starts_at, e.ends_at)}</dd></div>
               <div><dt className="text-xs text-ink-500">Format</dt><dd className="font-medium">{MODE_LABELS[o.mode]}</dd></div>
               <div><dt className="text-xs text-ink-500">Place</dt><dd className="font-medium">{o.mode === 'remote' ? 'Online' : [o.city, o.country_code ? countryName(o.country_code) : null].filter(Boolean).join(', ') || 'Shared by the organizer after selection'}</dd></div>
-              <div><dt className="text-xs text-ink-500">Organized by</dt><dd className="font-medium">{org ? <Link className="text-brand-700 underline" to={`/organizations/${org.slug}`}>{org.name}</Link> : '—'}{org?.status === 'verified' ? ' · verified' : ''}</dd></div>
+              <div><dt className="text-xs text-ink-500">Organized by</dt><dd className="font-medium">{org ? <Link className="text-brand-700 underline" to={`/organizations/${org.slug}`}>{org.name}</Link> : '—'}{org && <span className="ml-2"><OrgTrustBadge name={org.name} status={org.status} compact /></span>}</dd></div>
               <div><dt className="text-xs text-ink-500">How to take part</dt><dd className="font-medium">{o.selection_mode === 'application' ? 'Apply, then accept an offer' : 'Open sign-up'}</dd></div>
               <div><dt className="text-xs text-ink-500">Compensation</dt><dd className="font-medium"><CompensationBadge type={o.compensation_type} />{o.compensation_details ? <span className="ml-2 font-normal text-ink-700">{o.compensation_details}</span> : null}</dd></div>
               {o.skills_wanted && o.skills_wanted.length > 0 && <div className="sm:col-span-2"><dt className="text-xs text-ink-500">Skills wanted</dt><dd className="mt-1 flex flex-wrap gap-1.5">{o.skills_wanted.map((s) => <span key={s} className="rounded-full bg-neutral-100 px-2.5 py-0.5 text-xs font-medium text-ink-700">{s}</span>)}</dd></div>}
@@ -204,7 +206,7 @@ export function EventDetailPage() {
                 <OrgLogo name={org.name} url={org.logo_url} size={40} />
                 <span className="font-medium">{org.name}</span>
               </Link>
-              {org.status === 'verified' && <p className="mt-2 text-xs text-emerald-800">✓ Verified by Worldkin before it could publish.</p>}
+              <p className="mt-2 text-xs text-ink-500"><OrgTrustNote name={org.name} status={org.status} /></p>
             </Card>
           )}
         </aside>

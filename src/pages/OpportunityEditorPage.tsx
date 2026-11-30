@@ -196,7 +196,7 @@ export function OpportunityEditorPage() {
             <OpportunityCardView now={nowTs} o={previewCard(draft, o, ox, memberships.find((m) => m.org_id === orgId)?.organization?.name ?? 'Your organization')} />
           </div>
           <div className="flex items-start gap-3 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-900">
-            <Icon name="info" size={18} /><span>Only verified organizations can publish. Drafts stay private to your team.</span>
+            <Icon name="info" size={18} /><span>Only approved organizations can publish. Drafts stay private to your team.</span>
           </div>
           <BannerCard orgId={orgId} isAdmin={roleIn(orgId) === 'org_admin'} cause={o?.cause ?? 'other'}
             url={isNew ? newBanner : (o as { banner_url?: string | null } | undefined)?.banner_url ?? null}

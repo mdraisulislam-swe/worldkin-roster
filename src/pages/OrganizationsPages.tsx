@@ -10,11 +10,13 @@ import { Button, Card, EmptyState, ErrorState, LoadingState, PageHeader, Select,
 import { eventTitle, getRecentEvents, getUpcomingEvents } from '../lib/events'
 import { CoverImage } from '../components/CoverImage'
 import { Icon } from '../components/Icon'
+import { OrgTrustBadge, OrgTrustNote } from '../components/OrgTrustBadge'
+import { isDemoOrg } from '../lib/orgTrust'
 import { countryName } from '../lib/geo'
 
 const shortDate = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 
-/** Public directory of verified organizations. */
+/** Public directory of organizations with status 'verified' (approved to publish). */
 export function OrganizationsPage() {
   const [params, setParams] = useSearchParams()
   const page = Math.max(1, Number(params.get('page') ?? 1) || 1)
@@ -30,7 +32,7 @@ export function OrganizationsPage() {
 
   return (
     <>
-      <PageHeader title="Verified organizations" subtitle="NGOs, charities, community groups and university clubs reviewed by Worldkin administrators before they can publish." />
+      <PageHeader title="Approved organizations" subtitle="NGOs, charities, community groups and university clubs approved to publish on Worldkin. Approval does not confirm registration or safeguarding." />
       <Card className="mb-6">
         <form className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5" role="search" onSubmit={(e) => {
           e.preventDefault()
@@ -57,7 +59,7 @@ export function OrganizationsPage() {
             <span className="text-sm text-ink-500">Page {page} of {totalPages}</span>
             <Button variant="secondary" disabled={page >= totalPages} onClick={() => { params.set('page', String(page + 1)); setParams(params) }}>Next</Button>
           </nav>
-          <p className="mt-6 rounded-lg bg-sky-50 px-4 py-3 text-sm text-sky-900">Organizations awaiting verification are not listed publicly and cannot publish opportunities.</p>
+          <p className="mt-6 rounded-lg bg-sky-50 px-4 py-3 text-sm text-sky-900">Organizations awaiting approval are not listed publicly and cannot publish opportunities.</p>
         </>
       )}
     </>
@@ -94,7 +96,7 @@ export function OrganizationProfilePage() {
             <h1 className="text-2xl font-bold tracking-tight text-ink-900 sm:text-3xl">{o.name}</h1>
             <p className="mt-1 text-sm text-ink-500">{ORG_TYPE_LABELS[o.org_type]} · {CAUSE_LABELS[o.cause]} · {o.city ? `${o.city}, ` : ''}{countryName(o.country_code)}</p>
             <div className="mt-2 flex flex-wrap items-center gap-2">
-              {o.status === 'verified' ? <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-900"><Icon name="shield-check" size={14} />Verified by Worldkin</span> : <StatusBadge status={o.status} />}
+              {o.status === 'verified' ? <OrgTrustBadge name={o.name} status={o.status} /> : <StatusBadge status={o.status} />}
               {fb.data?.[0] && <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-900">★ {fb.data[0].average_rating} from {fb.data[0].total_count} volunteer review{fb.data[0].total_count === 1 ? '' : 's'}</span>}
             </div>
           </div>
@@ -158,8 +160,8 @@ export function OrganizationProfilePage() {
             <h2 className="mb-2 font-semibold">Trust record</h2>
             <ul className="flex flex-col gap-2 text-sm">
               <li>{o.status === 'verified'
-                ? <><span className="font-medium text-emerald-800">✓ Verified by Worldkin</span>{o.reviewed_at ? <span className="text-ink-500"> on {new Date(o.reviewed_at).toLocaleDateString()}</span> : null}. Reviewed before it could publish opportunities.</>
-                : <>Not verified yet — it cannot publish opportunities until reviewed.</>}</li>
+                ? <><OrgTrustNote name={o.name} status={o.status} />{o.reviewed_at && !isDemoOrg(o.name) ? <span className="text-ink-500"> Approved on {new Date(o.reviewed_at).toLocaleDateString()}.</span> : null}</>
+                : <>Not approved yet — it cannot publish opportunities until approved.</>}</li>
               {fb.data?.[0] && <li>{fb.data[0].total_count} review{fb.data[0].total_count === 1 ? '' : 's'} from volunteers whose attendance was verified.</li>}
               {recentEv.data && recentEv.data.length > 0 && <li>{recentEv.data.length} public event{recentEv.data.length === 1 ? '' : 's'} held in the last 6 months.</li>}
             </ul>

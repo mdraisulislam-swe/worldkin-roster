@@ -4,6 +4,7 @@ import { COMPENSATION_LABELS, ORG_TYPE_LABELS, type CompensationType, type Oppor
 import { Card } from './ui'
 import { Icon } from './Icon'
 import { CoverBand } from './CoverBand'
+import { OrgTrustBadge } from './OrgTrustBadge'
 
 const pill = 'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold'
 /** Neutral fact badge (how to join, timing, seats): outline, no colour, so only pay type and urgency are coloured. */
@@ -28,8 +29,8 @@ export function OpportunityCardView({ o, now }: { o: OpportunityCard; now: numbe
       <div className="flex flex-1 flex-col p-5">
       <p className="flex items-center gap-1.5 text-sm text-ink-500">
         <Link className="truncate hover:underline" to={`/organizations/${o.org_slug}`}>{o.org_name}</Link>
-        {/* Public listings exist only for verified organizations (is_opportunity_public). */}
-        <span className="inline-flex shrink-0 text-brand-700" title="Verified by Worldkin"><Icon name="shield-check" size={15} /><span className="sr-only"> verified organization</span></span>
+        {/* Public listings exist only for organizations with status 'verified' (is_opportunity_public). */}
+        <OrgTrustBadge name={o.org_name} status="verified" compact />
       </p>
       <h3 className="mt-1 text-[17px] font-bold leading-snug text-ink-900"><Link className="hover:text-brand-700 hover:underline" to={`/opportunities/${o.id}`}>{o.title}</Link></h3>
       <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-500">
@@ -65,7 +66,7 @@ export function OrgCardView({ o }: { o: OrgCard }) {
         <p className="text-sm text-ink-500">{ORG_TYPE_LABELS[o.org_type]} · {CAUSE_LABELS[o.cause]}</p>
         <p className="text-sm text-ink-500">{o.city ? `${o.city}, ` : ''}{o.country_code}</p>
         <div className="mt-2 flex flex-wrap gap-1.5">
-          <span className={`${pill} bg-brand-50 text-brand-800`}><Icon name="shield-check" size={13} />Verified</span>
+          <OrgTrustBadge name={o.name} status="verified" />
           <span className={fact}>{o.published_opportunities} open opportunit{o.published_opportunities === 1 ? 'y' : 'ies'}</span>
           {o.review_count > 0 && <span className={`${pill} bg-amber-50 text-amber-900`}>★ {o.average_rating} ({o.review_count})</span>}
         </div>

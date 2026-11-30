@@ -20,9 +20,9 @@ export type VideoItem = { id: string; title: string; description: string; catego
 /** Video slots shown on /media. `url` accepts a YouTube link or a direct .mp4/.webm URL. */
 export const VIDEOS: VideoItem[] = [
   { id: 'intro', category: 'platform', title: 'Worldkin Roster in 3 minutes', url: '',
-    description: 'What the platform does: verified organizations, capacity-safe shifts and hours confirmed by organizations.' },
+    description: 'What the platform does: approved organizations, capacity-safe shifts and hours confirmed by organizations.' },
   { id: 'volunteer', category: 'volunteer', title: 'Volunteer orientation', url: '',
     description: 'Finding an opportunity, applying, accepting an offer and building your experience passport.' },
   { id: 'organization', category: 'organization', title: 'For organizations', url: '',
-    description: 'Verification, publishing opportunities, selecting applicants and recording attendance.' },
+    description: 'Approval, publishing opportunities, selecting applicants and recording attendance.' },
 ]

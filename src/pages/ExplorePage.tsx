@@ -1,3 +1,4 @@
+import { APPROVED_SHORT } from '../lib/orgTrust'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router'
 import { Constants, type Enums } from '../lib/database.types'
@@ -62,7 +63,7 @@ export function ExplorePage() {
 
   return (
     <>
-      <PageHeader title="Explore opportunities" subtitle="Voluntary, stipend-based and paid roles from verified organizations."
+      <PageHeader title="Explore opportunities" subtitle={`Voluntary, stipend-based and paid roles from approved organizations. ${APPROVED_SHORT}`}
         actions={<Link to={search.country ? `/map?kind=opp&country=${search.country.toUpperCase()}` : "/map?kind=opp"} className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[#d5d9d2] bg-white px-4 text-[15px] font-semibold text-ink-900 hover:border-brand-600"><Icon name="map" size={18} />Map view</Link>} />
       <Card className="mb-6 sm:p-6">
         {/* Keyed to the URL so the fields always show the active filters (Clear, back/forward). */}

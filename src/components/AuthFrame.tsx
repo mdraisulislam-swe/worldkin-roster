@@ -3,7 +3,7 @@ import { Icon, type IconName } from './Icon'
 
 /** Factual product points only: each one is enforced by the backend today. */
 const POINTS: { icon: IconName; text: string }[] = [
-  { icon: 'shield-check', text: 'Organizations are verified by Worldkin before they can publish opportunities.' },
+  { icon: 'shield-check', text: 'Organizations need Worldkin approval before they can publish opportunities.' },
   { icon: 'calendar', text: 'Shift seats are allocated safely: two people can never take the last place.' },
   { icon: 'award', text: 'Your hours count only after the organization confirms your attendance.' },
 ]

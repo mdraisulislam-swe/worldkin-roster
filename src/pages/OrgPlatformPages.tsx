@@ -20,6 +20,7 @@ import { MEDIA_V2_LIVE, deleteAvatarsObject } from '../lib/media'
 import { Alert, Button, Card, Checkbox, EmptyState, ErrorState, Initials, LoadingState, PageHeader, Select, StatusBadge, Tabs, TextArea, TextField } from '../components/ui'
 import { TABLE } from '../lib/table'
 import { Icon } from '../components/Icon'
+import { OrgTrustBadge, OrgTrustNote } from '../components/OrgTrustBadge'
 
 const STATUS_FILTERS: { value: '' | ApplicationStatus; label: string }[] = [
   { value: '', label: 'All' }, { value: 'submitted', label: 'New' }, { value: 'under_review', label: 'Under review' },
@@ -290,7 +291,7 @@ export function OrgSettingsPage() {
   const o = org.data, p = priv.data
   return (
     <div className="flex min-w-0 flex-col gap-6 [&>*:first-child]:mb-0">
-      <PageHeader title="Organization profile" subtitle={<span className="inline-flex flex-wrap items-center gap-2"><StatusBadge status={o.status} /> What visitors see on your public page — and what stays private.</span>}
+      <PageHeader title="Organization profile" subtitle={<span className="inline-flex flex-wrap items-center gap-2">{o.status === 'verified' ? <OrgTrustBadge name={o.name} status={o.status} /> : <StatusBadge status={o.status} />} What visitors see on your public page — and what stays private.</span>}
         actions={o.status === 'verified' ? <Link to={`/organizations/${o.slug}`} className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[#d5d9d2] bg-white px-4 text-[15px] font-semibold text-ink-900 hover:border-brand-600">Preview public profile</Link> : undefined} />
       {o.status === 'pending' && <div><Alert tone="warning">Pending verification. Complete the details below and upload registration documents so administrators can verify you. Until then you can prepare drafts but cannot publish.</Alert></div>}
       <div aria-live="polite" className="empty:-mt-6">{notice && <Alert tone={notice.tone}>{notice.text}</Alert>}</div>
@@ -324,7 +325,7 @@ export function OrgSettingsPage() {
               <TextField label="Representative name" name="representative_name" defaultValue={p?.representative_name ?? ''} error={errors.representative_name} />
               <TextField label="Representative role" name="representative_role" defaultValue={p?.representative_role ?? ''} error={errors.representative_role} />
             </div>
-            {o.status === 'verified' && <Alert tone="success">Verified by Worldkin.</Alert>}
+            {o.status === 'verified' && <Alert tone="info"><OrgTrustNote name={o.name} status={o.status} /></Alert>}
           </div>
           <div className="flex flex-wrap items-center gap-3 border-t border-neutral-100 pt-4">
             <Button type="submit" busy={busy}>Save changes</Button>

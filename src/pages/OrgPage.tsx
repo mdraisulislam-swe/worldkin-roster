@@ -11,6 +11,7 @@ import { TABLE } from '../lib/table'
 import { getOrgApplications, getOrgFeedback } from '../lib/platform'
 import { groupByDay } from '../lib/dashboard'
 import { Icon } from '../components/Icon'
+import { OrgTrustBadge } from '../components/OrgTrustBadge'
 
 const timeOnly = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' })
 
@@ -59,7 +60,7 @@ export function OrgPage() {
         title={o.name}
         subtitle={<span className="inline-flex flex-wrap items-center gap-2">
           {o.status === 'verified'
-            ? <span className="inline-flex items-center gap-1 font-semibold text-brand-700"><Icon name="shield-check" size={16} />Verified</span>
+            ? <OrgTrustBadge name={o.name} status={o.status} />
             : <StatusBadge status={o.status} />}
           <span>{CAUSE_LABELS[o.cause]} · {o.country_code}</span>
         </span>}

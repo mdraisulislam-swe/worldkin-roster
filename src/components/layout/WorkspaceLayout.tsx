@@ -213,7 +213,7 @@ export function VolunteerWorkspace() {
 
 const ROLE_LABEL = { org_admin: 'Organization admin', coordinator: 'Coordinator' } as const
 const STATUS_CHIP: Record<string, { text: string; cls: string }> = {
-  verified: { text: 'Verified', cls: 'bg-brand-50 text-brand-800' },
+  verified: { text: 'Approved', cls: 'bg-brand-50 text-brand-800' },
   pending: { text: 'Awaiting verification', cls: 'bg-amber-50 text-amber-900' },
   rejected: { text: 'Not approved', cls: 'bg-rose-50 text-rose-800' },
   suspended: { text: 'Suspended', cls: 'bg-rose-50 text-rose-800' },

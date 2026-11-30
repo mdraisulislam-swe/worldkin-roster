@@ -4,6 +4,8 @@ import { useQueries, useQuery } from '@tanstack/react-query'
 import { Icon } from './Icon'
 import { CompensationBadge } from './cards'
 import { CoverImage } from './CoverImage'
+import { OrgTrustBadge } from './OrgTrustBadge'
+import { APPROVED_SHORT } from '../lib/orgTrust'
 import { searchOpportunities, type OpportunityCard } from '../lib/platform'
 import { getShiftAvailability } from '../lib/api'
 import { MODE_LABELS } from '../lib/format'
@@ -15,7 +17,7 @@ const dateFmt = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'num
 const timeFmt = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' })
 
 /**
- * Homepage "Opportunities near you": published listings from verified organizations (search_opportunities),
+ * Homepage "Opportunities near you": published listings from approved organizations (search_opportunities),
  * with seats from shift_availability. Nothing is hardcoded; the section is hidden when there are no listings.
  */
 export function OpportunityCarousel() {
@@ -51,7 +53,7 @@ export function OpportunityCarousel() {
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.12em] text-brand-700">Featured</p>
           <h2 id="near-h" className="mt-1 text-2xl font-semibold tracking-tight sm:text-[28px]">Opportunities near you</h2>
-          <p className="mt-1 text-sm text-ink-500">Open roles from verified organizations. Seats update as volunteers confirm.</p>
+          <p className="mt-1 text-sm text-ink-500">Open roles from approved organizations. Seats update as volunteers confirm. {APPROVED_SHORT}</p>
         </div>
         <Link to="/explore" className="whitespace-nowrap text-sm font-medium text-brand-700 underline underline-offset-4">View all</Link>
       </div>
@@ -99,7 +101,7 @@ function OppCard({ o, shifts, loading, now }: { o: OpportunityCard; shifts: Shif
       <div className="flex flex-1 flex-col gap-2 p-4">
         <p className="flex min-w-0 items-center gap-1 text-[13px] text-ink-500">
           <span className="truncate">{o.org_name}</span>
-          <span className="inline-flex shrink-0 text-brand-700" title="Verified by Worldkin"><Icon name="shield-check" size={14} /><span className="sr-only">Verified</span></span>
+          <OrgTrustBadge name={o.org_name} status="verified" compact />
         </p>
         <h3 className="line-clamp-2 font-semibold leading-snug text-ink-900 sm:text-[17px]"><Link to={to} className="hover:text-brand-700 hover:underline">{o.title}</Link></h3>
         {s?.next?.title && <p className="truncate text-[13px] text-ink-700"><span className="text-ink-500">Role:</span> {s.next.title}</p>}

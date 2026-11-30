@@ -13,6 +13,8 @@ import { ApplyPanel } from '../components/ApplyPanel'
 import { CompensationBadge } from '../components/cards'
 import { CoverImage } from '../components/CoverImage'
 import { Icon } from '../components/Icon'
+import { OrgTrustBadge, OrgTrustNote } from '../components/OrgTrustBadge'
+import { isDemoOrg } from '../lib/orgTrust'
 import { COMPENSATION_LABELS, type OpportunityExtra } from '../lib/platform'
 
 export function OpportunityPage() {
@@ -145,8 +147,8 @@ export function OpportunityPage() {
           {o.organizations && (
             <Card>
               <h2 className="mb-1 font-semibold">Organized by {o.organizations.name}</h2>
-              {o.organizations.status === 'verified' && (
-                <p className="text-sm text-emerald-900">✓ Verified by Worldkin platform administrators</p>
+              {(o.organizations.status === 'verified' || isDemoOrg(o.organizations.name)) && (
+                <div className="flex flex-col items-start gap-1 text-sm text-ink-500"><OrgTrustBadge name={o.organizations.name} status={o.organizations.status} /><p><OrgTrustNote name={o.organizations.name} status={o.organizations.status} /></p></div>
               )}
               {o.organizations.website && (
                 <a className="mt-1 inline-block text-sm text-brand-700 underline" href={o.organizations.website} target="_blank" rel="noreferrer noopener">Visit website</a>
