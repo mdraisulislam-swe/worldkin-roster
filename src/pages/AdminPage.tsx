@@ -8,6 +8,8 @@ import { CAUSE_LABELS, formatDateTime } from '../lib/format'
 import { Alert, Button, Card, EmptyState, ErrorState, Initials, LoadingState, PageHeader, StatusBadge, Tabs } from '../components/ui'
 import { useDialog } from '../components/dialog'
 import { OrgVerificationDetails } from './AdminPlatformPages'
+import { OrgTrustAdmin } from '../components/OrgTrustAdmin'
+import { TRUST_V2_LIVE } from '../lib/trust'
 
 type Decision = Enums<'org_status'>
 /** Mirrors the database state machine (review_organization). */
@@ -68,6 +70,12 @@ export function AdminPage() {
                 <summary className="cursor-pointer text-sm font-semibold">Submitted details &amp; documents (private)</summary>
                 <div className="mt-3"><OrgVerificationDetails orgId={o.id} /></div>
               </details>
+              {TRUST_V2_LIVE && !memberOf.has(o.id) && (
+                <details className="mt-3 rounded-lg border border-neutral-100 bg-[#fbfcfa] px-4 py-3" open={o.status === 'pending'}>
+                  <summary className="cursor-pointer text-sm font-semibold">Checks, demo marker and name</summary>
+                  <div className="mt-3"><OrgTrustAdmin org={o} onChanged={() => void qc.invalidateQueries({ queryKey: ['admin-orgs'] })} /></div>
+                </details>
+              )}
               <div className="mt-4 flex flex-wrap gap-2">
                 {memberOf.has(o.id) ? (
                   <p className="text-sm text-amber-800">You are a member of this organization; another admin must review it.</p>

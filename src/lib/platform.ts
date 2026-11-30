@@ -9,6 +9,7 @@ import { db } from './supabase'
 import { AppError, toAppError } from './errors'
 import type { Enums } from './database.types'
 import { cleanImage } from './imageClean'
+import { TRUST_V2_LIVE } from './trust'
 
 // ------------------------------------------------------------------ enums
 export const COMPENSATION_TYPES = ['voluntary', 'stipend', 'paid'] as const
@@ -56,7 +57,8 @@ export type PlatformStats = {
   volunteers: number; verified_organizations: number; active_opportunities: number
   completed_events: number; verified_hours: number; countries: number; cities: number
 }
-export const getPlatformStats = () => call<PlatformStats>('platform_stats')
+/** With wk21: counts without demo organizations and demo accounts. */
+export const getPlatformStats = () => call<PlatformStats>(TRUST_V2_LIVE ? 'public_stats' : 'platform_stats')
 
 export type OpportunityCard = {
   id: string; org_id: string; org_name: string; org_slug: string; title: string
