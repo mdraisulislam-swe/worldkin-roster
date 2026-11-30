@@ -14,6 +14,8 @@ import { OrgTrustBadge, OrgTrustNote } from '../components/OrgTrustBadge'
 import { isDemoOrg } from '../lib/orgTrust'
 import { OrgOfferBlock } from '../components/SafetyPanels'
 import { SAFETY_V2_LIVE } from '../lib/safety'
+import { OrgRatingSummary } from '../components/OrgRatingSummary'
+import { REVIEWS_V2_LIVE } from '../lib/reviews'
 import { countryName } from '../lib/geo'
 
 const shortDate = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
@@ -78,7 +80,7 @@ export function OrganizationProfilePage() {
     queryKey: ['org-public-opps', orgId], enabled: !!orgId,
     queryFn: async () => (await searchOpportunities({ orgId, pageSize: 50, sort: 'newest' })).rows,
   })
-  const fb = useQuery({ queryKey: ['org-feedback', orgId], enabled: !!orgId, queryFn: () => getOrgFeedback(orgId!) })
+  const fb = useQuery({ queryKey: ['org-feedback', orgId], enabled: !REVIEWS_V2_LIVE && !!orgId, queryFn: () => getOrgFeedback(orgId!) })
   // Public, RLS-filtered shifts of this organization's published opportunities.
   const upcomingEv = useQuery({ queryKey: ['events', 'org', orgId], enabled: !!orgId, queryFn: () => getUpcomingEvents(Date.now(), { orgId, limit: 6 }) })
   const recentEv = useQuery({ queryKey: ['events', 'org-recent', orgId], enabled: !!orgId, queryFn: () => getRecentEvents(Date.now(), { orgId, days: 180, limit: 6 }) })
@@ -144,7 +146,7 @@ export function OrganizationProfilePage() {
           <section aria-labelledby="fb-h">
             <h2 id="fb-h" className="mb-3 text-lg font-semibold">Volunteer feedback</h2>
             <p className="mb-3 text-sm text-ink-500">Only volunteers whose participation was verified can leave feedback.</p>
-            {fb.isPending ? <LoadingState label="Loading feedback" /> : fb.data && fb.data.length > 0 ? (
+            {REVIEWS_V2_LIVE ? <OrgRatingSummary orgId={o.id} /> : fb.isPending ? <LoadingState label="Loading feedback" /> : fb.data && fb.data.length > 0 ? (
               <ul className="flex flex-col gap-3">
                 {fb.data.map((f) => (
                   <li key={f.feedback_id}><Card>

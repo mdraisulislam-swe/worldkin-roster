@@ -13,6 +13,8 @@ import { groupByDay } from '../lib/dashboard'
 import { SUSPENDED_STAFF_NOTE, staffLimited } from '../lib/attendance'
 import { Icon } from '../components/Icon'
 import { OrgTrustBadge } from '../components/OrgTrustBadge'
+import { OrgRatingSummary } from '../components/OrgRatingSummary'
+import { REVIEWS_V2_LIVE } from '../lib/reviews'
 
 const timeOnly = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' })
 
@@ -25,7 +27,7 @@ export function OrgPage() {
   const org = useQuery({ queryKey: ['org', orgId], queryFn: () => getOrganization(orgId) })
   const dash = useQuery({ queryKey: ['org-dashboard', orgId], queryFn: () => getOrgDashboard(orgId) })
   const opps = useQuery({ queryKey: ['org-opps', orgId], queryFn: () => getOrgOpportunities(orgId) })
-  const feedback = useQuery({ queryKey: ['org-feedback', orgId], queryFn: () => getOrgFeedback(orgId, 5) })
+  const feedback = useQuery({ queryKey: ['org-feedback', orgId], enabled: !REVIEWS_V2_LIVE, queryFn: () => getOrgFeedback(orgId, 5) })
   // Server-side counts (total_count) from the existing, RLS-protected applicant RPC; no new query or data.
   const newApps = useQuery({ queryKey: ['org-app-count', orgId, 'submitted'], queryFn: () => getOrgApplications(orgId, undefined, 'submitted'), enabled: !staffLimited(memberships, orgId) })
   const reviewApps = useQuery({ queryKey: ['org-app-count', orgId, 'under_review'], queryFn: () => getOrgApplications(orgId, undefined, 'under_review'), enabled: !staffLimited(memberships, orgId) })
@@ -202,7 +204,7 @@ export function OrgPage() {
       </section>
       <section aria-labelledby="fb-h">
         <h2 id="fb-h" className="mb-3 text-xl font-semibold">Volunteer feedback</h2>
-        {feedback.isPending ? <LoadingState label="Loading feedback" /> : feedback.data && feedback.data.length > 0 ? (
+        {REVIEWS_V2_LIVE ? <OrgRatingSummary orgId={orgId} /> : feedback.isPending ? <LoadingState label="Loading feedback" /> : feedback.data && feedback.data.length > 0 ? (
           <>
             <p className="mb-2 text-sm text-ink-700">Average ★ {feedback.data[0].average_rating} from {feedback.data[0].total_count} verified participant{feedback.data[0].total_count === 1 ? '' : 's'}.</p>
             <ul className="flex flex-col gap-2">

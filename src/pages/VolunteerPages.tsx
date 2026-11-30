@@ -11,6 +11,7 @@ import { CAUSE_LABELS, formatDateTime, formatShiftWindow, timeAgo } from '../lib
 import { useNow } from '../lib/useNow'
 import { MySafety } from '../components/SafetyPanels'
 import { SAFETY_V2_LIVE } from '../lib/safety'
+import { reviewText } from '../lib/reviews'
 import { useDialog } from '../components/dialog'
 import { Alert, Button, Card, EmptyState, ErrorState, LoadingState, PageHeader, Select, StatusBadge, Tabs, TextArea, TextField } from '../components/ui'
 import { ATTENDANCE_V2_LIVE } from '../lib/attendance'
@@ -297,7 +298,7 @@ export function ParticipationSection() {
   const [notice, setNotice] = useState<{ tone: 'success' | 'error'; text: string } | null>(null)
   const fb = useMutation({
     mutationFn: (v: { id: string; rating: number; comment: string | null }) => submitFeedback(v.id, v.rating, v.comment),
-    onSuccess: () => { setNotice({ tone: 'success', text: 'Thank you — your feedback is published on the organization’s page (first name only).' }); setOpen(null); void qc.invalidateQueries({ queryKey: ['my-participation'] }) },
+    onSuccess: () => { setNotice({ tone: 'success', text: reviewText().done }); setOpen(null); void qc.invalidateQueries({ queryKey: ['my-participation'] }) },
     onError: (e) => setNotice({ tone: 'error', text: toAppError(e).message }),
   })
   if (q.isPending) return <LoadingState label="Loading participation" />
@@ -352,8 +353,8 @@ export function ParticipationSection() {
                   fb.mutate({ id: p.participation_id, rating: Number(f.get('rating')), comment: comment || null })
                 }}>
                   <Select label="Rating" name="rating" defaultValue="5" options={[5, 4, 3, 2, 1].map((n) => ({ value: String(n), label: `${n} — ${['', 'Poor', 'Fair', 'Good', 'Very good', 'Excellent'][n]}` }))} />
-                  <div className="sm:col-span-3"><TextField label="Comment (optional, public)" name="comment" maxLength={1000} /></div>
-                  <div className="sm:col-span-4"><Button type="submit" busy={fb.isPending}>Publish feedback</Button></div>
+                  <div className="sm:col-span-3"><TextField label={reviewText().comment} hint={reviewText().hint} name="comment" maxLength={1000} /></div>
+                  <div className="sm:col-span-4"><Button type="submit" busy={fb.isPending}>{reviewText().button}</Button></div>
                 </form>
               </td></tr>
               )}
