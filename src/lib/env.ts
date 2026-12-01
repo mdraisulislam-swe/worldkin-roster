@@ -13,6 +13,8 @@ const EnvSchema = z.object({
   }),
   VITE_SUPABASE_PUBLISHABLE_KEY: z
     .string({ error: 'VITE_SUPABASE_PUBLISHABLE_KEY is missing' })
+    // One message for an empty line in .env.local; the format checks below would only confuse.
+    .min(1, { error: 'VITE_SUPABASE_PUBLISHABLE_KEY is empty: paste the publishable key after the = sign and save the file', abort: true })
     .min(20, 'VITE_SUPABASE_PUBLISHABLE_KEY looks invalid')
     .refine((k) => !k.startsWith('sb_secret_'), 'A SECRET key must never be used in the browser')
     // Catches placeholder text, quotes or stray whitespace pasted into the

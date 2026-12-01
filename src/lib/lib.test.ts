@@ -65,6 +65,8 @@ describe('parseEnv — Worldkin isolation guard', () => {
   })
   it('reports missing configuration', () => {
     expect(parseEnv({}).ok).toBe(false)
+    const r = parseEnv({ VITE_SUPABASE_URL: WORLDKIN_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY: '' })
+    expect(r.ok ? [] : r.problems).toEqual([expect.stringMatching(/is empty/)])
   })
 })
 

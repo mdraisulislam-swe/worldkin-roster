@@ -8,7 +8,7 @@ export function ConfigErrorPage({ problems }: { problems: string[] }) {
         {problems.map((p) => <li key={p}>{p}</li>)}
       </ul>
       <p className="mt-4 text-sm text-ink-500">
-        Copy <code>.env.example</code> to <code>.env.local</code> and fill in the Worldkin publishable key.
+        In <code>.env.local</code> (copy <code>.env.example</code> if it does not exist) set the Worldkin publishable key, from the Supabase dashboard under Settings, API Keys. Save the file and reload. Never use a secret key.
       </p>
     </main>
   )
