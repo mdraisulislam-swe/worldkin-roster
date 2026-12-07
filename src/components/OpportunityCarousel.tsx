@@ -13,6 +13,7 @@ import { MODE_LABELS } from '../lib/format'
 import { countryName } from '../lib/geo'
 import { opportunitySeats, seatAction, type ShiftSeats } from '../lib/seats'
 import { useNow } from '../lib/useNow'
+import { demoAvailability, demoOpportunities, isDemoId } from '../lib/previewDemo'
 
 const dateFmt = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'short' })
 const timeFmt = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' })
@@ -23,11 +24,15 @@ const timeFmt = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2
  */
 export function OpportunityCarousel() {
   const now = useNow(60_000)
-  const list = useQuery({ queryKey: ['home', 'carousel'], queryFn: async () => (await searchOpportunities({ sort: 'soonest', pageSize: 8 })).rows })
+  const list = useQuery({ queryKey: ['home', 'carousel'], queryFn: async () => {
+    const rows = (await searchOpportunities({ sort: 'soonest', pageSize: 8 })).rows
+    // Preview builds only (staging project): fill an empty feed with labelled demo cards. Production: real rows only.
+    return __WK_PREVIEW_DEMO__ && rows.length === 0 ? demoOpportunities() : rows
+  } })
   const opps = list.data ?? []
   const photos = pickCardPhotos(opps.map((o) => ({ id: o.id, cause: o.cause, title: o.title })))
   const seats = useQueries({
-    queries: opps.map((o) => ({ queryKey: ['availability', o.id], queryFn: () => getShiftAvailability(o.id), staleTime: 60_000 })),
+    queries: opps.map((o) => ({ queryKey: ['availability', o.id], queryFn: () => (__WK_PREVIEW_DEMO__ && isDemoId(o.id) ? Promise.resolve(demoAvailability(o.id)) : getShiftAvailability(o.id)), staleTime: 60_000 })),
   })
   const track = useRef<HTMLUListElement>(null)
   const [edge, setEdge] = useState({ start: true, end: true })

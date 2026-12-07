@@ -1,6 +1,6 @@
 /**
- * TEST FIXTURES ONLY (since 2026-12-08 the public home page shows real stories only; this file is not imported by
- * app code). Every card is labelled as a demo; no real authors, dates, quotations, organizations or claims.
+ * Test fixtures, also shown on the home page of PREVIEW builds only (see previewDemo.ts; dropped from production
+ * builds). Every card is labelled as a demo; no real authors, dates, quotations, organizations or claims.
  */
 import type { Story } from './stories'
 

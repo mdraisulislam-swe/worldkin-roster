@@ -15,6 +15,7 @@ import { OrgTrustBadge } from '../OrgTrustBadge'
 import { MODE_LABELS } from '../../lib/format'
 import { eventTitle, type PublicEvent } from '../../lib/events'
 import { STORIES, type Story } from '../../lib/stories'
+import { demoStories } from '../../lib/previewDemo'
 import { SUPPORT_EMAIL } from '../../lib/siteContent'
 import type { PlatformStats } from '../../lib/platform'
 
@@ -259,9 +260,10 @@ export function EventsCarousel({ events, now }: { events: PublicEvent[]; now: nu
 
 const storyDate = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
 
-/** Real, approved stories only; with none published the section is not rendered (no demo content in public). */
+/** Real, approved stories only; with none published the section shows an empty state (no demo content in production). */
 function homeStories(): Story[] {
-  return STORIES
+  // Preview builds only (staging project): labelled demo cards while no real story exists. Production: real stories only.
+  return __WK_PREVIEW_DEMO__ && STORIES.length === 0 ? demoStories() : STORIES
 }
 
 function ReadLink({ s }: { s: Story }) {
@@ -309,7 +311,7 @@ export function StoriesSection({ stories = homeStories() }: { stories?: Story[] 
       <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div className="max-w-2xl">
           <h2 id="stories-h" className="text-title font-bold tracking-tight text-[#1F2A24]">Stories &amp; Insights</h2>
-          <p className="mt-2 text-[17px] leading-relaxed text-ink-700">{demo ? 'Fixture preview only.' : 'Volunteering, community impact and practical perspectives from the people and organizations on Worldkin.'}</p>
+          <p className="mt-2 text-[17px] leading-relaxed text-ink-700">{demo ? 'Demo preview — sample stories shown only in this preview build, not published articles.' : 'Volunteering, community impact and practical perspectives from the people and organizations on Worldkin.'}</p>
         </div>
         <Link to="/media" className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-1 text-[15px] font-semibold text-[#183F35] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#183F35]">
           Stories &amp; media<Icon name="chevron-right" size={16} />

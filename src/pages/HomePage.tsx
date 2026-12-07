@@ -18,13 +18,18 @@ import { toAppError } from '../lib/errors'
 import { OpportunityCarousel } from '../components/OpportunityCarousel'
 import { HeroGlobe } from '../components/globe/HomeGlobeSection'
 import { getUpcomingEvents } from '../lib/events'
+import { demoEvents } from '../lib/previewDemo'
 import { ContactSection, EventsCarousel, FaqSection, HowItWorks, ImpactStats, StoriesSection, WhyChooseSection } from '../components/home/HomeSections'
 
 export function HomePage() {
   const { session } = useAuth()
   const now = useNow()
   const stats = useQuery({ queryKey: ['platform-stats'], queryFn: getPlatformStats, staleTime: 60_000 })
-  const events = useQuery({ queryKey: ['home', 'events'], queryFn: () => getUpcomingEvents(Date.now(), { days: 30, limit: 8 }) })
+  const events = useQuery({ queryKey: ['home', 'events'], queryFn: async () => {
+    const rows = await getUpcomingEvents(Date.now(), { days: 30, limit: 8 })
+    // Preview builds only (staging project): labelled demo events when none exist. Production: real rows only.
+    return __WK_PREVIEW_DEMO__ && rows.length === 0 ? demoEvents() : rows
+  } })
 
   const visibleEvents = (events.data ?? []).filter((e) => Boolean(e.opportunities))
   const s = stats.data
