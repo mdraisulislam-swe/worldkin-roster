@@ -48,7 +48,25 @@ export function OpportunityCarousel() {
     t.scrollBy({ left: dir * by, behavior: 'smooth' })
   }
 
-  if (list.isPending || list.isError || opps.length === 0) return null
+  if (list.isPending) return null
+  if (list.isError || opps.length === 0) {
+    // Empty state: the approved section keeps its place; no listing is invented.
+    return (
+      <section aria-labelledby="near-h" className="min-w-0">
+        <div className="mb-4">
+          <h2 id="near-h" className="text-title font-bold tracking-tight">Opportunities near you</h2>
+          <p className="mt-1 text-sm text-ink-500">Open roles from approved organizations. {APPROVED_SHORT}</p>
+        </div>
+        <div className="grid min-h-[220px] place-items-center rounded-2xl border border-dashed border-[#D8D4C8] bg-[#F6F4EE] px-6 py-10 text-center">
+          <div className="max-w-md">
+            <p className="font-display text-lg font-bold text-[#1F2A24]">{list.isError ? 'Opportunities could not be loaded right now' : 'No open opportunities right now'}</p>
+            <p className="mt-1.5 text-[15px] leading-relaxed text-ink-700">{list.isError ? 'Please try again in a moment.' : 'New roles appear here as soon as approved organizations publish them.'}</p>
+            <Link to="/explore" className="mt-5 inline-flex min-h-11 items-center rounded-lg border border-[#183F35] bg-white px-4 text-[14.5px] font-semibold text-[#183F35] hover:bg-[#E8EDE5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#183F35]">Browse all opportunities</Link>
+          </div>
+        </div>
+      </section>
+    )
+  }
   return (
     <section aria-labelledby="near-h" className="min-w-0">
       <div className="mb-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-1">

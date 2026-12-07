@@ -189,7 +189,10 @@ export function AppShell() {
           </Suspense>
         </section>
       ) : (
-        <main id="main" ref={mainRef} tabIndex={-1} className="outline-none mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
+        <main id="main" ref={mainRef} tabIndex={-1} className={pathname === '/'
+          // The home page lays out its own full-width bands (each section uses .wk-wrap); a narrow page column would squeeze them.
+          ? 'flex-1 outline-none'
+          : 'outline-none mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6'}>
           <Suspense fallback={<LoadingState />}>
             <Outlet />
           </Suspense>

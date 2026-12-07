@@ -162,4 +162,14 @@ describe('OpportunityCarousel (K-1 CTA parity)', () => {
     expect(html).toContain('aria-disabled="true">Full · no seats left</span>')
     expect(html).not.toContain('>Join waitlist</a>')
   })
+
+  it('keeps the section with an honest empty state when no listing is published', () => {
+    const qc = makeClient()
+    qc.setQueryData(['home', 'carousel'], [])
+    const html = renderUi(<OpportunityCarousel />, qc)
+    expect(html).toContain('Opportunities near you')
+    expect(html).toContain('No open opportunities right now')
+    expect(html).toContain('href="/explore"')
+    expect(html).not.toContain('href="/opportunities/')
+  })
 })

@@ -29,9 +29,16 @@ describe('home refinement sections', () => {
     for (const s of ['Discover', 'Participate', 'Create impact']) expect(h).toContain(s)
   })
 
-  it('stories stay hidden until a real article is published', () => {
+  it('stories keep their section with an honest empty state until a real article is published', () => {
     expect(STORIES).toEqual([])
-    expect(html(<StoriesSection stories={[]} />)).toBe('')
+    const h = html(<StoriesSection stories={[]} />)
+    expect(h).toContain('Stories &amp; Insights')
+    expect(h).toContain('The first stories are on their way')
+    expect(h).toContain('href="/media"')
+    // Nothing invented: no story card, no article link, no demo badge.
+    expect(h).not.toContain('<article')
+    expect(h).not.toContain('Read article')
+    expect(h).not.toContain('Demo article')
   })
 
   it('stories render the editorial layout from real-shaped data, sample fixtures stay labelled', () => {

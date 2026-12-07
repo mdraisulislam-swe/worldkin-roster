@@ -301,20 +301,38 @@ function StoryCard({ s, lead }: { s: Story; lead?: boolean }) {
 
 /** Editorial layout: one featured story left, two smaller stories right. Hidden entirely until a real article is published. */
 export function StoriesSection({ stories = homeStories() }: { stories?: Story[] }) {
-  if (stories.length === 0) return null
   const [lead, ...rest] = stories
-  const demo = stories.every((x) => x.sample)
+  const demo = stories.length > 0 && stories.every((x) => x.sample)
   return (
     <section aria-labelledby="stories-h" className="pt-16 sm:pt-24">
       <div className="wk-wrap">
-      <div className="mb-8 max-w-2xl">
-        <h2 id="stories-h" className="text-title font-bold tracking-tight text-[#1F2A24]">Stories &amp; Insights</h2>
-        <p className="mt-2 text-[17px] leading-relaxed text-ink-700">{demo ? 'Fixture preview only.' : 'Volunteering, community impact and practical perspectives from the people and organizations on Worldkin.'}</p>
+      <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+        <div className="max-w-2xl">
+          <h2 id="stories-h" className="text-title font-bold tracking-tight text-[#1F2A24]">Stories &amp; Insights</h2>
+          <p className="mt-2 text-[17px] leading-relaxed text-ink-700">{demo ? 'Fixture preview only.' : 'Volunteering, community impact and practical perspectives from the people and organizations on Worldkin.'}</p>
+        </div>
+        <Link to="/media" className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-1 text-[15px] font-semibold text-[#183F35] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#183F35]">
+          Stories &amp; media<Icon name="chevron-right" size={16} />
+        </Link>
       </div>
-      <div className={`grid gap-5 ${rest.length ? 'lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]' : ''}`}>
-        <StoryCard s={lead} lead />
-        {rest.length > 0 && <div className="grid gap-5 lg:grid-rows-2">{rest.slice(0, 2).map((s) => <StoryCard key={s.id} s={s} />)}</div>}
-      </div>
+      {lead ? (
+        <div className={`grid gap-5 ${rest.length ? 'lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]' : ''}`}>
+          <StoryCard s={lead} lead />
+          {rest.length > 0 && <div className="grid gap-5 lg:grid-rows-2">{rest.slice(0, 2).map((s) => <StoryCard key={s.id} s={s} />)}</div>}
+        </div>
+      ) : (
+        // Empty state: the section keeps its place and proportions; nothing is invented while no story is published.
+        <div className="grid min-h-[320px] place-items-center rounded-2xl border border-dashed border-[#D8D4C8] bg-[#F6F4EE] px-6 py-12 text-center">
+          <div className="max-w-md">
+            <span aria-hidden className="mx-auto grid size-14 place-items-center rounded-full bg-white text-[#183F35] shadow-card"><Icon name="image" size={26} /></span>
+            <h3 className="mt-5 font-display text-xl font-bold text-[#1F2A24]">The first stories are on their way</h3>
+            <p className="mt-2 text-[15.5px] leading-relaxed text-ink-700">Real accounts from volunteers and approved organizations will appear here once they are published with consent.</p>
+            <Link to="/media" className="mt-6 inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[#183F35] bg-white px-4 text-[14.5px] font-semibold text-[#183F35] transition-colors hover:border-[#A9532F] hover:bg-[#A9532F] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#183F35]">
+              Visit Stories &amp; media<Icon name="chevron-right" size={16} />
+            </Link>
+          </div>
+        </div>
+      )}
       </div>
     </section>
   )
