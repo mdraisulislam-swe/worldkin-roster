@@ -239,7 +239,7 @@ export function EventsCarousel({ events, now }: { events: PublicEvent[]; now: nu
   return (
     <div>
       <ul ref={track} onScroll={sync} aria-label="Upcoming events"
-        className="flex snap-x snap-mandatory gap-6 overflow-x-auto scroll-smooth pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        className="relative flex snap-x snap-mandatory gap-6 overflow-x-auto scroll-smooth pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {events.map((e) => <li key={e.id} className="w-full shrink-0 snap-start lg:w-[calc((100%-1.5rem)/2)]"><EventCard e={e} now={now} photo={photos.get(e.id)!} /></li>)}
       </ul>
       {events.length > 1 && (
