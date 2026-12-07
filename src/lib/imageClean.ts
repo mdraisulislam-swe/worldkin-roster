@@ -84,7 +84,7 @@ export function fitWithin(width: number, height: number, max = IMAGE_MAX_SIDE): 
 const unreadable = () => new AppError('This image could not be read. Try another PNG, JPEG or WebP file.', 'INVALID_FILE')
 
 /** Redraws the image without metadata, at most IMAGE_MAX_SIDE pixels wide or high and 2 MB. Throws instead of returning the original. */
-export async function cleanImage(file: File): Promise<File> {
+export async function cleanImage(file: File, maxSide = IMAGE_MAX_SIDE): Promise<File> {
   const problem = validateImage(file)
   if (problem) throw new AppError(problem, 'INVALID_FILE')
   const type = sniffImageType(new Uint8Array(await file.arrayBuffer()))
@@ -98,7 +98,7 @@ export async function cleanImage(file: File): Promise<File> {
   }
   try {
     if (!bitmap.width || !bitmap.height || bitmap.width * bitmap.height > MAX_PIXELS) throw new AppError('This image has too many pixels. Use a smaller one.', 'INVALID_FILE')
-    let max = IMAGE_MAX_SIDE
+    let max = maxSide
     for (let attempt = 0; attempt < 4; attempt++, max = Math.round(max * 0.7)) {
       const { width, height } = fitWithin(bitmap.width, bitmap.height, max)
       const canvas = document.createElement('canvas')

@@ -15,6 +15,9 @@ export const SOCIAL_LINKS: Record<SocialKey, { label: string; url: string }> = {
 /** Public source repository (provided by the owner). */
 export const REPOSITORY_URL = 'https://github.com/mdraisulislam-swe/worldkin-roster'
 
+/** Official public support and safeguarding contact email (owner-approved). */
+export const SUPPORT_EMAIL = 'worldkinroster@gmail.com'
+
 export type VideoItem = { id: string; title: string; description: string; category: 'platform' | 'volunteer' | 'organization'; url: string }
 
 /** Video slots shown on /media. `url` accepts a YouTube link or a direct .mp4/.webm URL. */

@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { useQueries, useQuery } from '@tanstack/react-query'
 import { Icon } from './Icon'
 import { CompensationBadge } from './cards'
+import { pickCardPhotos, type CausePhoto } from '../lib/causeImages'
 import { CoverImage } from './CoverImage'
 import { OrgTrustBadge } from './OrgTrustBadge'
 import { APPROVED_SHORT } from '../lib/orgTrust'
@@ -24,6 +25,7 @@ export function OpportunityCarousel() {
   const now = useNow(60_000)
   const list = useQuery({ queryKey: ['home', 'carousel'], queryFn: async () => (await searchOpportunities({ sort: 'soonest', pageSize: 8 })).rows })
   const opps = list.data ?? []
+  const photos = pickCardPhotos(opps.map((o) => ({ id: o.id, cause: o.cause, title: o.title })))
   const seats = useQueries({
     queries: opps.map((o) => ({ queryKey: ['availability', o.id], queryFn: () => getShiftAvailability(o.id), staleTime: 60_000 })),
   })
@@ -51,25 +53,24 @@ export function OpportunityCarousel() {
     <section aria-labelledby="near-h" className="min-w-0">
       <div className="mb-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-brand-700">Featured</p>
-          <h2 id="near-h" className="mt-1 text-2xl font-semibold tracking-tight sm:text-[28px]">Opportunities near you</h2>
+          <h2 id="near-h" className="text-title font-bold tracking-tight">Opportunities near you</h2>
           <p className="mt-1 text-sm text-ink-500">Open roles from approved organizations. Seats update as volunteers confirm. {APPROVED_SHORT}</p>
         </div>
-        <Link to="/explore" className="whitespace-nowrap text-sm font-medium text-brand-700 underline underline-offset-4">View all</Link>
+        <Link to="/explore" className="inline-flex min-h-9 items-center whitespace-nowrap text-[15px] font-semibold text-brand-700 underline underline-offset-4">View all</Link>
       </div>
       <div className="relative md:pr-16">
         <ul ref={track} onScroll={sync} aria-label="Featured opportunities"
           className="relative flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {opps.map((o, i) => (
             <li key={o.id} className="w-full shrink-0 snap-start sm:w-[calc((100%-1rem)/2)] lg:w-[calc((100%-2rem)/3)] 2xl:w-[calc((100%-3rem)/4)]">
-              <OppCard o={o} shifts={(seats[i]?.data ?? null) as ShiftSeats[] | null} loading={!!seats[i]?.isPending} now={now} />
+              <OppCard o={o} photo={photos.get(o.id)} shifts={(seats[i]?.data ?? null) as ShiftSeats[] | null} loading={!!seats[i]?.isPending} now={now} />
             </li>
           ))}
         </ul>
         <div className="pointer-events-none absolute inset-y-0 right-0 hidden w-14 flex-col items-center justify-center gap-2 md:flex">
           {([[-1, 'Previous opportunities', 'rotate-180', edge.start], [1, 'Next opportunities', '', edge.end]] as const).map(([dir, label, rot, disabled]) => (
             <button key={dir} type="button" aria-label={label} disabled={disabled} onClick={() => step(dir)}
-              className="pointer-events-auto grid h-11 w-11 place-items-center rounded-xl border border-neutral-100 bg-white text-ink-900 shadow-[0_2px_8px_rgba(20,26,34,0.10)] transition hover:border-brand-600 hover:text-brand-700 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-neutral-100 disabled:hover:text-ink-900">
+              className="pointer-events-auto grid h-11 w-11 place-items-center rounded-xl border border-neutral-100 bg-white text-ink-900 shadow-card transition hover:border-brand-600 hover:text-brand-700 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-neutral-100 disabled:hover:text-ink-900">
               <Icon name="chevron-right" size={20} className={rot} />
             </button>
           ))}
@@ -79,7 +80,7 @@ export function OpportunityCarousel() {
   )
 }
 
-function OppCard({ o, shifts, loading, now }: { o: OpportunityCard; shifts: ShiftSeats[] | null; loading: boolean; now: number }) {
+function OppCard({ o, photo, shifts, loading, now }: { o: OpportunityCard; photo?: CausePhoto; shifts: ShiftSeats[] | null; loading: boolean; now: number }) {
   const s = shifts ? opportunitySeats(shifts, now) : null
   const where = o.mode === 'remote' ? 'Online' : [o.city, o.country_code ? countryName(o.country_code) : null].filter(Boolean).join(', ') || MODE_LABELS[o.mode]
   const when = s?.next ? `${dateFmt.format(new Date(s.next.starts_at))} · ${timeFmt.format(new Date(s.next.starts_at))}` : o.next_shift_at ? dateFmt.format(new Date(o.next_shift_at)) : 'Dates to be announced'
@@ -93,9 +94,9 @@ function OppCard({ o, shifts, loading, now }: { o: OpportunityCard; shifts: Shif
   else action = <Link to={to} className={`${btn} bg-brand-700 text-white hover:bg-brand-800`}>{apply ? 'Apply' : 'Open sign-up'}</Link>
 
   return (
-    <article className="flex h-full flex-col overflow-hidden rounded-2xl border border-neutral-100 bg-white shadow-[0_1px_2px_rgba(20,26,34,0.04)]">
+    <article className="flex h-full flex-col overflow-hidden rounded-2xl border border-neutral-100 bg-white shadow-card">
       <div className="relative">
-        <CoverImage url={(o as { banner_url?: string | null }).banner_url} cause={o.cause} className="aspect-[16/9] h-auto" />
+        <CoverImage url={(o as { banner_url?: string | null }).banner_url} cause={o.cause} fallback={photo} className="aspect-[16/9] h-auto" />
         <span className="absolute right-3 top-3 rounded-full bg-white/95 px-2.5 py-0.5 text-xs font-semibold text-ink-900 shadow-sm">{MODE_LABELS[o.mode]}</span>
       </div>
       <div className="flex flex-1 flex-col gap-2 p-4">

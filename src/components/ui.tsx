@@ -6,24 +6,38 @@ import { Icon, type IconName } from './Icon'
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ')
 
+export type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'ghost' | 'accent' | 'inverse' | 'inverse-outline'
+export type ButtonSize = 'sm' | 'md' | 'lg'
+/**
+ * One source of button styling, shared by <Button> and by links that look like buttons (`<Link className={buttonClass(...)}>`).
+ * `lg` is for page-level calls to action; `inverse` / `inverse-outline` are for use on forest panels.
+ */
+export function buttonClass({ variant = 'primary', size = 'md', className }: { variant?: ButtonVariant; size?: ButtonSize; className?: string } = {}) {
+  return cx(
+    'inline-flex items-center justify-center gap-2 border font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50',
+    size === 'sm' && 'min-h-9 rounded-lg px-3 text-sm',
+    size === 'md' && 'min-h-11 rounded-lg px-4 text-[15px]',
+    size === 'lg' && 'min-h-12 rounded-xl px-5 text-[15px]',
+    variant === 'primary' && 'border-transparent bg-brand-700 text-white hover:bg-brand-800',
+    variant === 'secondary' && 'border-line bg-white text-ink-900 hover:border-brand-600 hover:text-brand-700',
+    variant === 'danger' && 'border-transparent bg-rose-700 text-white hover:bg-rose-800',
+    variant === 'ghost' && 'border-transparent text-brand-700 hover:bg-brand-50',
+    variant === 'accent' && 'border-transparent bg-terracotta-700 text-white hover:brightness-95',
+    variant === 'inverse' && 'border-transparent bg-white text-forest-900 hover:bg-mint-100',
+    variant === 'inverse-outline' && 'border-white/30 bg-transparent text-white hover:border-white/60 hover:bg-white/10',
+    className,
+  )
+}
+
 export function Button({
   variant = 'primary', size = 'md', busy = false, className, children, disabled, ...rest
-}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'secondary' | 'danger' | 'ghost' | 'accent'; size?: 'md' | 'sm'; busy?: boolean }) {
+}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: ButtonVariant; size?: ButtonSize; busy?: boolean }) {
   return (
     <button
       {...rest}
       disabled={disabled || busy}
       aria-busy={busy || undefined}
-      className={cx(
-        'inline-flex items-center justify-center gap-2 rounded-lg border font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50',
-        size === 'sm' ? 'min-h-9 px-3 text-sm' : 'min-h-11 px-4 text-[15px]',
-        variant === 'primary' && 'border-transparent bg-brand-700 text-white hover:bg-brand-800',
-        variant === 'secondary' && 'border-[#d5d9d2] bg-white text-ink-900 hover:border-brand-600 hover:text-brand-700',
-        variant === 'danger' && 'border-transparent bg-rose-700 text-white hover:bg-rose-800',
-        variant === 'ghost' && 'border-transparent text-brand-700 hover:bg-brand-50',
-        variant === 'accent' && 'border-transparent bg-terracotta-700 text-white hover:brightness-95',
-        className,
-      )}
+      className={buttonClass({ variant, size, className })}
     >
       {busy && <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" aria-hidden />}
       {children}

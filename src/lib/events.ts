@@ -13,6 +13,8 @@ import type { CompensationType, SelectionMode } from './platform'
  */
 export type PublicEvent = {
   id: string; title: string | null; starts_at: string; ends_at: string; capacity: number; opportunity_id: string
+  /** Only in the calendar and detail queries. */
+  status?: string
   opportunities: {
     id: string; title: string; description: string; cause: Enums<'cause_category'>; mode: Enums<'opportunity_mode'>
     city: string | null; country_code: string | null; compensation_type: CompensationType; selection_mode: SelectionMode
@@ -20,6 +22,8 @@ export type PublicEvent = {
     /** Optional detail fields (public columns of the opportunity). */
     requirements?: string | null; skills_wanted?: string[]; compensation_details?: string | null
     banner_url?: string | null
+    /** Only in the detail query. */
+    application_deadline?: string | null; status?: string
     organizations: { id: string; name: string; slug: string; status: Enums<'org_status'>; logo_url: string | null } | null
   } | null
 }
@@ -34,11 +38,13 @@ async function list(q: PromiseLike<{ data: unknown; error: unknown }>): Promise<
 }
 
 /** Ongoing and upcoming events within `days` (default 60), soonest first. */
-export function getUpcomingEvents(now: number, opts: { days?: number; orgId?: string; limit?: number } = {}) {
-  let q = raw().from('shifts').select(SELECT).eq('status', 'scheduled')
+export function getUpcomingEvents(now: number, opts: { days?: number; orgId?: string; limit?: number; country?: string } = {}) {
+  // The opportunity's public application deadline is shown on the home-page event cards.
+  let q = raw().from('shifts').select(SELECT.replace('compensation_details', 'compensation_details, application_deadline')).eq('status', 'scheduled')
     .gt('ends_at', new Date(now).toISOString())
     .lt('starts_at', new Date(now + (opts.days ?? 60) * 86_400_000).toISOString())
   if (opts.orgId) q = q.eq('org_id', opts.orgId)
+  if (opts.country) q = q.eq('opportunities.country_code', opts.country)
   return list(q.order('starts_at', { ascending: true }).limit(opts.limit ?? 100))
 }
 

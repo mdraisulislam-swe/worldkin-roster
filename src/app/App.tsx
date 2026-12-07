@@ -7,6 +7,7 @@ import { queryClient } from '../lib/queryClient'
 import { ConfigErrorPage } from '../pages/ConfigErrorPage'
 import { router } from './router'
 import { AppErrorBoundary } from '../components/ErrorBoundary'
+import { CustomCursor } from '../components/CustomCursor'
 
 export function App() {
   if (!envResult.ok) return <ConfigErrorPage problems={envResult.problems} />
@@ -16,6 +17,7 @@ export function App() {
       <AuthProvider>
         <DialogProvider>
           <RouterProvider router={router} />
+          <CustomCursor />
         </DialogProvider>
       </AuthProvider>
     </QueryClientProvider>
