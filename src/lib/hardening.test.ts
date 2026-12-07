@@ -1,7 +1,7 @@
 /** Regression tests for the launch hardening: error text, security headers. */
 import { describe, expect, it } from 'vitest'
 import { toAppError } from './errors'
-import { WORLDKIN_SUPABASE_URL } from './env'
+import { ALLOWED_SUPABASE_URLS } from './env'
 import vercel from '../../vercel.json?raw'
 import html from '../../index.html?raw'
 
@@ -31,8 +31,11 @@ describe('security headers', () => {
     expect(csp.get('base-uri')).toEqual(["'self'"])
     expect(html).not.toMatch(/<script(?![^>]*\bsrc=)/)
   })
-  it('allow requests only to this site and the Worldkin project', () => {
-    expect(csp.get('connect-src')).toEqual(["'self'", WORLDKIN_SUPABASE_URL, WORLDKIN_SUPABASE_URL.replace('https', 'wss')])
+  it('allow requests only to this site and the Worldkin projects (production and staging)', () => {
+    expect(csp.get('connect-src')).toEqual([
+      "'self'",
+      ...ALLOWED_SUPABASE_URLS.flatMap((u) => [u, u.replace('https', 'wss')]),
+    ])
     expect([...csp.values()].flat()).not.toContain('*')
   })
   it('keep the earlier headers', () => {

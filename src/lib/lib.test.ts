@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { AppError, WK_MESSAGES, toAppError } from './errors'
 import { IdempotencyKeys } from './idempotency'
-import { parseEnv, WORLDKIN_SUPABASE_URL } from './env'
+import { ALLOWED_SUPABASE_URLS, parseEnv, WORLDKIN_STAGING_SUPABASE_URL, WORLDKIN_SUPABASE_URL } from './env'
 import { opportunitySchema, organizationSchema, profileSchema, shiftSchema, signUpSchema, inviteSchema, fieldErrors } from './validation'
 import { shiftHours, slugify } from './format'
 
@@ -51,9 +51,32 @@ describe('IdempotencyKeys — A05 join retries', () => {
 
 describe('parseEnv — Worldkin isolation guard', () => {
   const key = 'sb_publishable_0123456789abcdefghij'
-  it('accepts only the Worldkin project URL', () => {
+  it('accepts the production Worldkin project URL', () => {
     expect(parseEnv({ VITE_SUPABASE_URL: WORLDKIN_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY: key }).ok).toBe(true)
-    expect(parseEnv({ VITE_SUPABASE_URL: 'https://other-project.supabase.co', VITE_SUPABASE_PUBLISHABLE_KEY: key }).ok).toBe(false)
+  })
+  it('accepts the staging Worldkin project URL', () => {
+    expect(WORLDKIN_STAGING_SUPABASE_URL).toBe('https://grwjytlgqgvulwhhmenp.supabase.co')
+    expect(parseEnv({ VITE_SUPABASE_URL: WORLDKIN_STAGING_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY: key }).ok).toBe(true)
+  })
+  it('rejects any other or look-alike Supabase URL', () => {
+    for (const url of [
+      'https://other-project.supabase.co',
+      'https://abcdefghijklmnopqrst.supabase.co',
+      'http://ekkvwgohpzliwbmjnrth.supabase.co',
+      'https://ekkvwgohpzliwbmjnrth.supabase.co/',
+      'https://grwjytlgqgvulwhhmenp.supabase.co.evil.com',
+      'https://evil.com/?https://grwjytlgqgvulwhhmenp.supabase.co',
+      ' https://grwjytlgqgvulwhhmenp.supabase.co',
+      'https://*.supabase.co',
+      '',
+    ])
+      expect(parseEnv({ VITE_SUPABASE_URL: url, VITE_SUPABASE_PUBLISHABLE_KEY: key }).ok).toBe(false)
+  })
+  it('allows exactly the two Worldkin projects', () => {
+    expect(ALLOWED_SUPABASE_URLS).toEqual([WORLDKIN_SUPABASE_URL, WORLDKIN_STAGING_SUPABASE_URL])
+  })
+  it('rejects a missing URL even with a valid key', () => {
+    expect(parseEnv({ VITE_SUPABASE_PUBLISHABLE_KEY: key }).ok).toBe(false)
   })
   it('rejects a secret key in the browser', () => {
     const r = parseEnv({ VITE_SUPABASE_URL: WORLDKIN_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_secret_0123456789abcdefghij' })

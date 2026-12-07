@@ -2,14 +2,17 @@ import { z } from 'zod'
 
 /**
  * Worldkin isolation guard: the app may only ever talk to the Worldkin
- * Supabase project. A wrong URL (e.g. another project's) is rejected at
- * startup instead of silently sending data elsewhere.
+ * Supabase projects: production, or the isolated staging copy used by
+ * Preview builds. A wrong URL (e.g. another project's) is rejected at
+ * startup instead of silently sending data elsewhere. Exact match only.
  */
 export const WORLDKIN_SUPABASE_URL = 'https://ekkvwgohpzliwbmjnrth.supabase.co'
+export const WORLDKIN_STAGING_SUPABASE_URL = 'https://grwjytlgqgvulwhhmenp.supabase.co'
+export const ALLOWED_SUPABASE_URLS = [WORLDKIN_SUPABASE_URL, WORLDKIN_STAGING_SUPABASE_URL] as const
 
 const EnvSchema = z.object({
-  VITE_SUPABASE_URL: z.literal(WORLDKIN_SUPABASE_URL, {
-    error: `VITE_SUPABASE_URL must be ${WORLDKIN_SUPABASE_URL}`,
+  VITE_SUPABASE_URL: z.enum(ALLOWED_SUPABASE_URLS, {
+    error: `VITE_SUPABASE_URL must be one of: ${ALLOWED_SUPABASE_URLS.join(', ')}`,
   }),
   VITE_SUPABASE_PUBLISHABLE_KEY: z
     .string({ error: 'VITE_SUPABASE_PUBLISHABLE_KEY is missing' })
