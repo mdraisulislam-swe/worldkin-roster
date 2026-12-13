@@ -8,7 +8,7 @@ import { toAppError } from '../lib/errors'
 import { useNow } from '../lib/useNow'
 import { isUuid } from '../lib/ids'
 import { CAUSE_LABELS, MODE_LABELS, formatDateTime, formatShiftWindow, matchingSkills, shiftHours, startsIn } from '../lib/format'
-import { CAUSE_PHOTOS } from '../lib/causeImages'
+import { pickCardPhotos } from '../lib/causeImages'
 import { placeLine } from '../lib/discover'
 import { COMPENSATION_LABELS, searchOpportunities, type OpportunityExtra } from '../lib/platform'
 import { isDemoOrg } from '../lib/orgTrust'
@@ -132,7 +132,7 @@ export function OpportunityPage() {
         <Link to={backTo} className="inline-flex min-h-9 items-center gap-1 font-medium text-brand-700 hover:underline"><Icon name="chevron-right" size={15} className="rotate-180" />Back to results</Link>
       </nav>
 
-      <CoverImage url={(o as { banner_url?: string | null }).banner_url} cause={o.cause} fallback={CAUSE_PHOTOS[o.cause]} className="mb-6 h-44 rounded-2xl sm:h-64 lg:h-72" />
+      <CoverImage url={(o as { banner_url?: string | null }).banner_url} cause={o.cause} fallback={pickCardPhotos([o]).get(o.id)} className="mb-6 h-44 rounded-2xl sm:h-64 lg:h-72" />
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_360px] xl:gap-12">
         <div className="min-w-0">
@@ -314,6 +314,8 @@ export function OpportunityPage() {
                   <Alert tone="info">This opportunity is not accepting new volunteers.</Alert>
                 ) : byApplication ? (
                   <ApplyPanel opportunityId={o.id} deadline={o.application_deadline} now={now} />
+                ) : !shifts.isPending && upcoming.length === 0 ? (
+                  <p className="text-sm text-ink-500">No upcoming shifts yet. Check back later for new dates.</p>
                 ) : !session ? (
                   <div className="flex flex-col gap-2">
                     <Link to={signInHref} className={buttonClass({ size: 'lg', className: 'w-full' })}>Sign in to join</Link>

@@ -61,7 +61,7 @@ export function DiscoverCard({ o, now, photo, linkState }: { o: OpportunityCard;
 
 export function DiscoverCardSkeletons({ count = 6 }: { count?: number }) {
   return (
-    <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3" aria-hidden>
+    <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2" aria-hidden>
       {Array.from({ length: count }, (_, i) => (
         <li key={i} className="overflow-hidden rounded-2xl border border-neutral-100 bg-white">
           <div className="aspect-[16/9] animate-pulse bg-neutral-100" />

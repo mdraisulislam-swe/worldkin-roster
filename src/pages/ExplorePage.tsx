@@ -79,7 +79,7 @@ export function ExplorePage() {
           <label className="relative block">
             <span className="sr-only">Search opportunities</span>
             <Icon name="search" size={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-500" />
-            <input name="q" type="search" defaultValue={applied.q} placeholder="Search by title, description or keyword" className={`${fieldCls} pl-10`} />
+            <input name="q" type="search" defaultValue={applied.q} placeholder="Search title or keyword" className={`${fieldCls} pl-10`} />
           </label>
           <label className="relative block">
             <span className="sr-only">City</span>
@@ -116,7 +116,7 @@ export function ExplorePage() {
 
         <section aria-labelledby="results-h" className="min-w-0 scroll-mt-24">
           <div className="mb-4 flex flex-wrap items-center gap-3">
-            <div className="mr-auto min-w-0">
+            <div className="mr-auto min-w-0 basis-full sm:basis-auto">
               <h2 id="results-h" className="text-lg font-bold text-ink-900" aria-live="polite">
                 {q.data ? `${total} ${total === 1 ? 'opportunity' : 'opportunities'}` : 'Opportunities'}
               </h2>
@@ -125,10 +125,10 @@ export function ExplorePage() {
             <button type="button" onClick={() => setSheetOpen(true)} className={buttonClass({ variant: 'secondary', className: 'lg:hidden' })} aria-haspopup="dialog">
               <Icon name="sliders" size={18} />Filters{active > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-brand-700 px-1.5 text-xs text-white">{active}</span>}
             </button>
-            <label className="flex items-center gap-2">
-              <span className="hidden text-sm text-ink-500 sm:inline">Sort by</span>
+            <label className="flex min-w-0 flex-1 items-center gap-2 sm:flex-none">
+              <span className="hidden whitespace-nowrap text-sm text-ink-500 sm:inline">Sort by</span>
               <span className="sr-only sm:hidden">Sort by</span>
-              <select value={sort} className={`${fieldCls} w-auto pr-8`} onChange={(e) => { const n = new URLSearchParams(params); n.set('sort', e.target.value); n.delete('page'); setParams(n) }}>
+              <select value={sort} className={`${fieldCls} min-w-0 sm:w-auto sm:pr-8`} onChange={(e) => { const n = new URLSearchParams(params); n.set('sort', e.target.value); n.delete('page'); setParams(n) }}>
                 {SORTS.filter((s) => s.value !== 'relevance' || applied.q).map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
               </select>
             </label>
@@ -158,7 +158,7 @@ export function ExplorePage() {
           )}
           {rows.length > 0 && (
             <>
-              <ul className={`grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3 ${q.isPlaceholderData ? 'opacity-60' : ''}`}>
+              <ul className={`grid grid-cols-1 gap-5 sm:grid-cols-2 ${q.isPlaceholderData ? 'opacity-60' : ''}`}>
                 {rows.map((o) => <li key={o.id}><DiscoverCard o={o} now={now} photo={photos.get(o.id)} linkState={back} /></li>)}
               </ul>
               {totalPages > 1 && (
