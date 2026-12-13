@@ -78,7 +78,7 @@ export function OrgCardView({ o }: { o: OrgCard }) {
 export function OrgLogo({ name, url, size = 48 }: { name: string; url: string | null; size?: number }) {
   if (url) return <img src={url} alt="" width={size} height={size} className="shrink-0 rounded-xl border border-neutral-100 bg-white object-contain p-1" style={{ width: size, height: size }} />
   return (
-    <span aria-hidden className="flex shrink-0 items-center justify-center rounded-xl bg-brand-50 font-display font-bold text-brand-800" style={{ width: size, height: size }}>
+    <span aria-hidden className="flex shrink-0 items-center justify-center rounded-xl bg-mint-100 font-display font-bold text-brand-800" style={{ width: size, height: size, fontSize: Math.round(size * 0.4) }}>
       {name.trim().charAt(0).toUpperCase()}
     </span>
   )
