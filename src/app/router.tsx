@@ -15,6 +15,7 @@ const SignUpPage = page(() => import('../pages/AuthPages'), 'SignUpPage')
 const AuthConfirmedPage = page(() => import('../pages/AuthPages'), 'AuthConfirmedPage')
 const ExplorePage = page(() => import('../pages/ExplorePage'), 'ExplorePage')
 const OpportunityPage = page(() => import('../pages/OpportunityPage'), 'OpportunityPage')
+const AboutPage = page(() => import('../pages/AboutPage'), 'AboutPage')
 const EventsPage = page(() => import('../pages/EventsPages'), 'EventsPage')
 const EventDetailPage = page(() => import('../pages/EventsPages'), 'EventDetailPage')
 const MyShiftsPage = page(() => import('../pages/MyShiftsPage'), 'MyShiftsPage')
@@ -38,7 +39,10 @@ const OrganizationsPage = page(() => import('../pages/OrganizationsPages'), 'Org
 const OrganizationProfilePage = page(() => import('../pages/OrganizationsPages'), 'OrganizationProfilePage')
 const MapPage = page(() => import('../pages/MapPages'), 'MapPage')
 const EmergencyPage = page(() => import('../pages/MapPages'), 'EmergencyPage')
-const MediaPage = page(() => import('../pages/MapPages'), 'MediaPage')
+const LocationPrivacyPage = page(() => import('../pages/LocationPrivacyPage'), 'LocationPrivacyPage')
+const MediaPage = page(() => import('../pages/MediaPages'), 'MediaPage')
+const MediaDetailPage = page(() => import('../pages/MediaPages'), 'MediaDetailPage')
+const GalleryPage = page(() => import('../pages/MediaPages'), 'GalleryPage')
 const MyApplicationsPage = page(() => import('../pages/VolunteerPages'), 'MyApplicationsPage')
 const NotificationsPage = page(() => import('../pages/VolunteerPages'), 'NotificationsPage')
 const ComplaintsPage = page(() => import('../pages/VolunteerPages'), 'ComplaintsPage')
@@ -69,11 +73,15 @@ export const router = createBrowserRouter([
       { index: true, element: <HomePage /> },
       { path: 'explore', element: <ExplorePage /> },
       { path: 'opportunities/:id', element: <OpportunityPage /> },
+      { path: 'about', element: <AboutPage /> },
       { path: 'events', element: <EventsPage /> },
       { path: 'events/:id', element: <EventDetailPage /> },
       { path: 'map', element: <MapPage /> },
+      { path: 'map/privacy', element: <LocationPrivacyPage /> },
       { path: 'emergency', element: <EmergencyPage /> },
       { path: 'media', element: <MediaPage /> },
+      { path: 'media/gallery', element: <GalleryPage /> },
+      { path: 'media/:id', element: <MediaDetailPage /> },
       { path: 'signin', element: <SignInPage /> },
       { path: 'signup', element: <SignUpPage /> },
       { path: 'auth/confirmed', element: <AuthConfirmedPage /> },

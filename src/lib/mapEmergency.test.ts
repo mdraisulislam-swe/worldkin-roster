@@ -40,6 +40,7 @@ describe('buildMapPoints', () => {
     const r = buildMapPoints([opp({}), opp({ id: 'r', mode: 'remote' }), opp({ id: 'x', city: 'Nowhere', country_code: null })], [ev('Khulna')], [org({})])
     expect(r.points.map((p) => p.id)).toEqual(['opp:o', 'event:e', 'org:g'])
     expect(r.unplaced).toBe(1)
+    expect(r.remote).toBeGreaterThan(0)
     expect(r.points[0]).toMatchObject({ href: '/opportunities/o', area: 'Dhaka, Bangladesh', precision: 'city' })
     expect(r.points[2].sub).toBe('1 open opportunity')
   })
