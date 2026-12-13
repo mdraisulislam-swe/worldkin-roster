@@ -43,10 +43,10 @@ describe('organization trust label', () => {
 })
 
 describe('map points', () => {
-  it('mark demo organizations in the text shown in the list and popup', () => {
+  it('flag demo organizations and show the name without the suffix', () => {
     const org = (name: string) => ({ id: name, name, slug: 's', city: 'Dhaka', country_code: 'BD', cause: 'environment', org_type: 'ngo', published_opportunities: 1 }) as unknown as OrgCard
     const { points } = buildMapPoints([], [], [org('Coastal (Demo)'), org('Real Org')])
-    expect(points.map((p) => p.sub)).toEqual([expect.stringMatching(/^Demo · 1 open/), expect.stringMatching(/^1 open/)])
+    expect(points.map((p) => [p.title, p.demo])).toEqual([['Coastal', true], ['Real Org', false]])
   })
 })
 

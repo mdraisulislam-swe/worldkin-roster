@@ -189,7 +189,7 @@ export function AppShell() {
           </Suspense>
         </section>
       ) : (
-        <main id="main" ref={mainRef} tabIndex={-1} className={pathname === '/'
+        <main id="main" ref={mainRef} tabIndex={-1} className={pathname === '/' || pathname === '/map'
           // The home page lays out its own full-width bands (each section uses .wk-wrap); a narrow page column would squeeze them.
           ? 'flex-1 outline-none'
           : pathname === '/explore' || pathname === '/events' || pathname.startsWith('/media') || pathname.startsWith('/organizations')

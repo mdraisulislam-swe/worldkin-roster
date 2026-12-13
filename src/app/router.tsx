@@ -39,6 +39,7 @@ const OrganizationsPage = page(() => import('../pages/OrganizationsPages'), 'Org
 const OrganizationProfilePage = page(() => import('../pages/OrganizationsPages'), 'OrganizationProfilePage')
 const MapPage = page(() => import('../pages/MapPages'), 'MapPage')
 const EmergencyPage = page(() => import('../pages/MapPages'), 'EmergencyPage')
+const LocationPrivacyPage = page(() => import('../pages/LocationPrivacyPage'), 'LocationPrivacyPage')
 const MediaPage = page(() => import('../pages/MediaPages'), 'MediaPage')
 const MediaDetailPage = page(() => import('../pages/MediaPages'), 'MediaDetailPage')
 const GalleryPage = page(() => import('../pages/MediaPages'), 'GalleryPage')
@@ -76,6 +77,7 @@ export const router = createBrowserRouter([
       { path: 'events', element: <EventsPage /> },
       { path: 'events/:id', element: <EventDetailPage /> },
       { path: 'map', element: <MapPage /> },
+      { path: 'map/privacy', element: <LocationPrivacyPage /> },
       { path: 'emergency', element: <EmergencyPage /> },
       { path: 'media', element: <MediaPage /> },
       { path: 'media/gallery', element: <GalleryPage /> },

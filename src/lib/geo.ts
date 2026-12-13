@@ -82,3 +82,29 @@ export function locate(city: string | null | undefined, country: string | null |
 export const roundToArea = (deg: number, step = 0.05) => Math.round(deg / step) * step
 
 export const WORLD_VIEW: LatLngZoom = { lat: 20, lng: 20, zoom: 2 }
+
+export type FoundPlace = { label: string; city: string | null; country: string; lat: number; lng: number; zoom: number }
+
+/** Finds a city (from the built-in gazetteer) or a country by name. Local lookup only: no external geocoding service. */
+export function findPlace(query: string): FoundPlace | null {
+  const q = norm(query)
+  if (q.length < 2) return null
+  for (const [cc, list] of Object.entries(CITIES)) {
+    for (const [names, lat, lng] of list) {
+      if (names.includes(q)) {
+        const city = names[0].replace(/\b\w/g, (c) => c.toUpperCase())
+        return { label: `${city}, ${countryName(cc)}`, city, country: cc, lat, lng, zoom: 11 }
+      }
+    }
+  }
+  const cc = q.length === 2 ? q.toUpperCase() : COUNTRY_OPTIONS.find((o) => norm(o.label) === q)?.value
+  const v = cc ? COUNTRY_VIEW[cc] : undefined
+  return cc && v ? { label: countryName(cc), city: null, country: cc, ...v } : null
+}
+
+/** Great-circle distance in kilometres. */
+export function distanceKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
+  const r = (d: number) => (d * Math.PI) / 180
+  const h = Math.sin(r(b.lat - a.lat) / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(r(b.lng - a.lng) / 2) ** 2
+  return 2 * 6371 * Math.asin(Math.min(1, Math.sqrt(h)))
+}
