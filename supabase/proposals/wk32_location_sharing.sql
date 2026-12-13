@@ -2,7 +2,7 @@
 -- PROPOSAL wk32 — volunteer location sharing sessions (Map redesign, PDF p.6–7)
 -- STATUS: NOT APPLIED. Needs the owner's explicit approval before it is copied into supabase/migrations.
 -- Rollback: supabase/proposals/wk32_location_sharing_rollback.sql
--- Not yet tested on a database: run the local PGlite suite and `get_advisors` on a branch before approval.
+-- Tested locally only (PGlite): supabase/tests/local-pglite/wk32_proposal_tests.mjs. Real Supabase checks still needed.
 --
 -- Privacy rules enforced here, not in the UI:
 --  * a share exists only after the volunteer starts it — no default rows, no background collection;
@@ -133,7 +133,7 @@ $$;
 revoke all on function public.start_location_share(public.location_audience, integer, double precision, double precision, integer, uuid),
   public.update_location_share(double precision, double precision, integer), public.set_location_share_status(public.location_share_status),
   public.location_availability_areas(), public.applicant_location_areas(uuid), public.shift_live_locations(uuid),
-  public.purge_expired_location_shares() from public;
+  public.purge_expired_location_shares() from public, anon, authenticated;
 grant execute on function public.start_location_share(public.location_audience, integer, double precision, double precision, integer, uuid),
   public.update_location_share(double precision, double precision, integer), public.set_location_share_status(public.location_share_status),
   public.applicant_location_areas(uuid), public.shift_live_locations(uuid) to authenticated;

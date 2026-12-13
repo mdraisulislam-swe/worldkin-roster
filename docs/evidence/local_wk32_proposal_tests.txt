@@ -1,0 +1,44 @@
+applied: []
+tables: 0 | rls on: 0 | policies: 0 | functions: 0 | triggers: 0
+PASS SETUP organizations, opportunity, shifts, signups and an application created
+PASS D1 anonymous visitor cannot start a share
+PASS D2 25 hours is rejected
+PASS D3 3 hours (not an offered duration) is rejected
+PASS D4 24 hours is accepted and ends exactly 24 h after start
+PASS D5 database constraint blocks a 25-hour row even for direct operator writes
+PASS D6 invalid coordinates are rejected
+PASS A1 public-area share stores only a ~5 km area (0.05°) and no exact point
+PASS A2 a volunteer sees only their own share row
+PASS A3 anonymous visitor cannot read the table
+PASS A4 direct insert is denied
+PASS A5 direct update is denied
+PASS A6 direct delete is denied
+PASS A7 starting again replaces the old share (one live share per person)
+PASS K2 with 4 active volunteers in the area, nothing is public
+PASS K3 with 5 volunteers the public sees one area count only (no ids, no points)
+PASS S1 confirmed volunteer can share an exact position for their shift
+PASS S2 waitlisted volunteer cannot share for that shift
+PASS S3 a volunteer with no signup cannot share for a shift
+PASS S4 a shift share needs a shift id
+PASS S5 organization running the shift sees the exact position
+PASS S6 another organization sees nothing
+PASS S7 a volunteer (non-member) sees nothing
+PASS S8 anonymous visitor cannot call it
+PASS S9 outside the shift window (next week) the organization sees nothing
+PASS S10 pausing drops the exact point and hides it from the organization
+PASS O1 organization the volunteer applied to sees an approximate area only
+PASS O2 another organization cannot read those areas
+PASS O3 applied-org shares never appear on the public map
+PASS X1 stop clears area and exact coordinates immediately
+PASS X2 after one volunteer stops, the area drops below 5 and disappears
+PASS X3 a stopped share cannot be resumed
+PASS X4 an expired share cannot be updated
+PASS X5 volunteers cannot run the purge job
+PASS X6 anonymous visitors cannot run the purge job
+PASS X7 purge stops expired shares and clears their coordinates
+PASS P1 all 7 functions are SECURITY DEFINER with an empty search_path
+PASS P2 row level security is on
+PASS P3 only an owner SELECT policy exists (no write policies)
+PASS R1 rollback removes the table, types and functions
+
+40/40 passed
