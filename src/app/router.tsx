@@ -15,6 +15,7 @@ const SignUpPage = page(() => import('../pages/AuthPages'), 'SignUpPage')
 const AuthConfirmedPage = page(() => import('../pages/AuthPages'), 'AuthConfirmedPage')
 const ExplorePage = page(() => import('../pages/ExplorePage'), 'ExplorePage')
 const OpportunityPage = page(() => import('../pages/OpportunityPage'), 'OpportunityPage')
+const AboutPage = page(() => import('../pages/AboutPage'), 'AboutPage')
 const EventsPage = page(() => import('../pages/EventsPages'), 'EventsPage')
 const EventDetailPage = page(() => import('../pages/EventsPages'), 'EventDetailPage')
 const MyShiftsPage = page(() => import('../pages/MyShiftsPage'), 'MyShiftsPage')
@@ -69,6 +70,7 @@ export const router = createBrowserRouter([
       { index: true, element: <HomePage /> },
       { path: 'explore', element: <ExplorePage /> },
       { path: 'opportunities/:id', element: <OpportunityPage /> },
+      { path: 'about', element: <AboutPage /> },
       { path: 'events', element: <EventsPage /> },
       { path: 'events/:id', element: <EventDetailPage /> },
       { path: 'map', element: <MapPage /> },

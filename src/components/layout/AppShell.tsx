@@ -81,7 +81,7 @@ export function AppShell() {
       {isPlatformAdmin && <NavLink to="/admin" className={linkCls} onClick={() => setOpen(false)}>Admin</NavLink>}
     </>
   )
-  // Public site sections (prototype order). "About" has no page yet, so it is shown but not linked.
+  // Public site sections (prototype order).
   const nav = (
     <>
       <NavLink to="/explore" className={linkCls} onClick={() => setOpen(false)}>Discover</NavLink>
@@ -89,7 +89,7 @@ export function AppShell() {
       <NavLink to="/organizations" end className={linkCls} onClick={() => setOpen(false)}>Organizations</NavLink>
       <NavLink to="/map" className={linkCls} onClick={() => setOpen(false)}>Map</NavLink>
       <NavLink to="/media" className={linkCls} onClick={() => setOpen(false)}>Stories</NavLink>
-      <span aria-disabled="true" title="About page coming soon" className="cursor-default rounded-lg px-3 py-2 text-[14.5px] font-medium text-ink-500/60">About</span>
+      <NavLink to="/about" className={linkCls} onClick={() => setOpen(false)}>About</NavLink>
     </>
   )
 
