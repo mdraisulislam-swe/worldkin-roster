@@ -111,7 +111,7 @@ export function OrganizationsPage() {
             Discover the organizations creating a better tomorrow.
           </h1>
           <p className="mt-4 max-w-2xl text-[16px] leading-relaxed text-ink-700 sm:text-lg">NGOs, charities, community groups and institutions approved to publish opportunities on Worldkin Roster.</p>
-          <form role="search" key={params.toString()} className="mt-6 grid gap-2 rounded-2xl border border-neutral-100 bg-white p-2 shadow-[0_1px_2px_rgba(20,26,34,0.04)] focus-within:border-brand-600/50 sm:grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto] lg:items-end lg:p-3"
+          <form role="search" key={params.toString()} className="mt-6 grid gap-2 rounded-2xl border border-neutral-100 bg-white p-2 shadow-[0_1px_2px_rgba(20,26,34,0.04)] focus-within:border-brand-600/50 sm:grid-cols-[minmax(0,1fr)_auto] xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto] xl:items-end xl:p-3"
             onSubmit={(e) => {
               e.preventDefault()
               const d = new FormData(e.currentTarget)
@@ -119,18 +119,18 @@ export function OrganizationsPage() {
               apply(readOrgFilters(new URLSearchParams({ q: get('q'), cause: get('cause') || f.cause, type: get('type') || f.type, country: get('country') || f.country })))
             }}>
             <label className="relative block">
-              <span className={`${label} hidden lg:block`}>Search</span>
-              <span className="sr-only lg:hidden">Search organizations</span>
+              <span className={`${label} hidden xl:block`}>Search</span>
+              <span className="sr-only xl:hidden">Search organizations</span>
               <Icon name="search" size={18} className="pointer-events-none absolute bottom-3 left-3 text-ink-500" />
               <input name="q" type="search" defaultValue={f.q} maxLength={100} placeholder="Name or mission" className={`${field} pl-10`} />
             </label>
-            <label className="hidden lg:block"><span className={label}>Cause</span>
+            <label className="hidden xl:block"><span className={label}>Cause</span>
               <select name="cause" defaultValue={f.cause} className={field}><option value="">All causes</option>{CAUSES.map((c) => <option key={c} value={c}>{CAUSE_LABELS[c]}</option>)}</select>
             </label>
-            <label className="hidden lg:block"><span className={label}>Type</span>
+            <label className="hidden xl:block"><span className={label}>Type</span>
               <select name="type" defaultValue={f.type} className={field}><option value="">All types</option>{ORG_TYPES.map((t) => <option key={t} value={t}>{ORG_TYPE_LABELS[t]}</option>)}</select>
             </label>
-            <label className="hidden lg:block"><span className={label}>Country</span>
+            <label className="hidden xl:block"><span className={label}>Country</span>
               <select name="country" defaultValue={f.country} className={field}><option value="">Any country</option>{COUNTRY_OPTIONS.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}</select>
             </label>
             <Button type="submit">Search</Button>
@@ -178,7 +178,7 @@ export function OrganizationsPage() {
               {q.isPending ? 'Loading organizations…' : q.isError ? '' : total === 0 ? '' : filtered ? `${total} organization${total === 1 ? '' : 's'} match` : `${total} organization${total === 1 ? '' : 's'}`}
             </p>
           </div>
-          <button type="button" onClick={() => setSheet(true)} aria-haspopup="dialog" className={buttonClass({ variant: 'secondary', className: 'lg:hidden' })}>
+          <button type="button" onClick={() => setSheet(true)} aria-haspopup="dialog" className={buttonClass({ variant: 'secondary', className: 'xl:hidden' })}>
             <Icon name="sliders" size={18} />Filters{countOrgFilters(f) > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-forest-900 px-1.5 text-xs text-white">{countOrgFilters(f)}</span>}
           </button>
         </div>
