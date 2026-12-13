@@ -22,6 +22,7 @@ describe('map filters', () => {
     const f = EMPTY_MAP_FILTERS
     expect(matchesPoint(pt({}), { ...f, layer: 'event' }, now, null)).toBe(false)
     expect(matchesPoint(pt({}), { ...f, q: 'dhaka' }, now, null)).toBe(true)
+    expect(matchesPoint(pt({ city: 'Chittagong' }), { ...f, city: 'Chattogram' }, now, null)).toBe(true)
     expect(matchesPoint(pt({}), { ...f, date: 'week' }, now, null)).toBe(false)
     expect(matchesPoint(ev, { ...f, date: 'week' }, now, null)).toBe(true)
     expect(matchesPoint(pt({}), { ...f, near: '10' }, now, null)).toBe(false)

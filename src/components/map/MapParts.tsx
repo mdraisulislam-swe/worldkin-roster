@@ -87,7 +87,7 @@ export function PlacePreview({ p, onClose, now }: { p: MapPoint; onClose: () => 
       </div>
       {p.cause && <p className="mt-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#586863]">{CAUSE_LABELS[p.cause]}</p>}
       <h2 id="place-h" className="mt-1 font-display text-xl font-bold leading-tight text-[#172B27]">{p.title}</h2>
-      {p.sub && <p className="mt-1 text-sm text-[#586863]">{p.sub}</p>}
+      {p.sub && p.kind !== 'org' && <p className="mt-1 text-sm text-[#586863]">{p.sub}</p>}
 
       {d.kind === 'org' && (
         <>

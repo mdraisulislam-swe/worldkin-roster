@@ -1,7 +1,7 @@
 import { Constants, type Enums } from './database.types'
 import { CAUSE_LABELS, MODE_LABELS } from './format'
 import { ORG_TYPES, ORG_TYPE_LABELS, type OrgType } from './platform'
-import { countryName, distanceKm, isCountryCode } from './geo'
+import { countryName, distanceKm, findPlace, isCountryCode } from './geo'
 import type { MapPoint, MapPointKind } from './mapKinds'
 
 export type MapLayer = MapPointKind | 'all' | 'volunteers'
@@ -42,7 +42,12 @@ export function writeMapFilters(f: MapFilters): URLSearchParams {
 /** Filters that narrow the results (the layer and search text are shown elsewhere). */
 export const countMapFilters = (f: MapFilters) => (['cause', 'country', 'city', 'date', 'type', 'mode', 'near'] as const).filter((k) => f[k]).length
 
-const sameCity = (a: string | null, b: string) => (a ?? '').trim().toLowerCase() === b.trim().toLowerCase()
+/** Same city, also across spellings the gazetteer knows (Chittagong = Chattogram). */
+const sameCity = (a: string | null, b: string) => {
+  if ((a ?? '').trim().toLowerCase() === b.trim().toLowerCase()) return true
+  const pa = a ? findPlace(a) : null, pb = findPlace(b)
+  return !!pa?.city && pa.city === pb?.city
+}
 
 /**
  * Whether a point passes the filters. Filters that do not apply to a kind (event date for organizations,

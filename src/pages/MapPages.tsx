@@ -136,7 +136,7 @@ export function MapPage() {
   const chips = [...(f.q ? [{ key: 'q' as const, label: `“${f.q}”` }] : []), ...mapChips(f)]
   const filterCount = countMapFilters(f)
   const scope = f.city ? ` in ${f.city}` : f.country ? ` in ${countryName(f.country)}` : ''
-  const countText = loading ? 'Loading places…' : volunteers ? 'Volunteer availability'
+  const countText = loading ? 'Loading places…' : volunteers ? 'Volunteer availability' : filtered.length === 0 ? 'No places match'
     : listed.length < filtered.length ? `${placesLabel(listed.length)} in view · ${filtered.length} match` : `${placesLabel(filtered.length)}${scope}`
   const offMap = built.remote + built.unplaced
 
@@ -151,18 +151,19 @@ export function MapPage() {
     </div>
   )
 
+  const placeholder = wide ? 'Search a place, city or organization' : 'Search a place or city'
   const searchForm = (
     <form role="search" onSubmit={onSearch} className="relative min-w-0 flex-1">
       <label htmlFor="map-q" className="sr-only">Search a place, city or organization</label>
       <Icon name="search" size={18} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#586863]" />
       <input ref={searchRef} id="map-q" type="search" value={text} onChange={(e) => setText(e.currentTarget.value)} maxLength={100} enterKeyHint="search"
-        placeholder="Search a place, city or organization" className="h-11 w-full rounded-xl border border-[#DCE3DE] bg-white pl-10 pr-3 text-sm text-[#172B27] shadow-sm placeholder:text-[#586863] focus:border-[#167C6A] focus:outline-none focus:ring-2 focus:ring-[#D9EFE7]" />
+        placeholder={placeholder} className="h-11 w-full rounded-xl border border-[#DCE3DE] bg-white pl-10 pr-3 text-sm text-[#172B27] shadow-sm placeholder:text-[#586863] focus:border-[#167C6A] focus:outline-none focus:ring-2 focus:ring-[#D9EFE7]" />
     </form>
   )
 
   const filtersButton = (label: string) => (
     <button type="button" onClick={() => setSheetOpen(true)} className={`${buttonClass({ variant: 'secondary' })} shrink-0`} aria-haspopup="dialog">
-      <Icon name="sliders" size={16} />{label}{filterCount > 0 && <span className="grid min-w-5 place-items-center rounded-full bg-[#0B5148] px-1 text-[11px] font-bold text-white">{filterCount}</span>}
+      <Icon name="sliders" size={16} /><span className="max-[400px]:sr-only">{label}</span>{filterCount > 0 && <span className="grid min-w-5 place-items-center rounded-full bg-[#0B5148] px-1 text-[11px] font-bold text-white">{filterCount}</span>}
     </button>
   )
 
@@ -323,7 +324,7 @@ export function MapPage() {
   }
   const height = stage === 'peek' ? 'h-[9.5rem]' : stage === 'half' ? 'h-[50%]' : 'h-[calc(100%-7.75rem)]'
   return (
-    <div className="relative h-[calc(100dvh-4rem)] min-h-[520px] overflow-hidden bg-[#E8EEEA]">
+    <div className="relative h-[calc(100dvh-4rem)] min-h-[520px] overflow-hidden bg-[#E8EEEA] [&_.leaflet-top]:top-[7.25rem]">
       <h1 className="sr-only">Map</h1>
       <div className="absolute inset-0">{map}</div>
       <div className="absolute inset-x-0 top-0 z-[700] space-y-2 p-3">
@@ -334,7 +335,7 @@ export function MapPage() {
         </div>
         {layerTabs(true)}
       </div>
-      <section aria-label="Places" className={`absolute inset-x-0 bottom-0 z-[700] flex flex-col rounded-t-2xl border-t border-[#DCE3DE] bg-white shadow-[0_-8px_24px_rgba(23,43,39,.14)] transition-[height] duration-200 ${height}`}>
+      <section aria-label="Places" className={`absolute inset-x-0 bottom-0 z-[700] flex flex-col rounded-t-2xl border-t border-[#DCE3DE] bg-white shadow-[0_-8px_24px_rgba(23,43,39,.14)] motion-safe:transition-[height] motion-safe:duration-200 ${height}`}>
         <button type="button" onPointerDown={onDown} onPointerUp={onUp} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setStage(order[(order.indexOf(stage) + 1) % 3]) } }}
           aria-label={stage === 'full' ? 'Collapse the list' : 'Expand the list'} className="flex h-6 w-full shrink-0 touch-none items-center justify-center">
           <span className="h-1.5 w-12 rounded-full bg-[#DCE3DE]" />
