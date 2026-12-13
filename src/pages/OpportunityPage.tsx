@@ -302,7 +302,7 @@ export function OpportunityPage() {
           <div className="overflow-hidden rounded-2xl border border-neutral-100 bg-white shadow-[0_1px_2px_rgba(20,26,34,0.04)]">
             <div className="h-1.5 bg-brand-700" aria-hidden />
             <div className="p-5">
-              <h2 className="text-lg font-bold text-ink-900">{byApplication ? 'Apply for this opportunity' : 'Join a shift'}</h2>
+              <h2 className="text-lg font-bold text-ink-900">At a glance</h2>
               <dl className="mt-3 divide-y divide-neutral-100 text-sm">
                 <div className="flex justify-between gap-4 py-2"><dt className="text-ink-500">Pay</dt><dd className="text-right font-medium text-ink-900">{COMPENSATION_LABELS[o.compensation_type]}</dd></div>
                 <div className="flex justify-between gap-4 py-2"><dt className="text-ink-500">Location</dt><dd className="text-right font-medium text-ink-900">{o.is_sensitive ? 'After confirmation' : placeLine(o)}</dd></div>
