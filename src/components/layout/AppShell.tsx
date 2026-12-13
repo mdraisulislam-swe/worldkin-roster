@@ -192,7 +192,10 @@ export function AppShell() {
         <main id="main" ref={mainRef} tabIndex={-1} className={pathname === '/'
           // The home page lays out its own full-width bands (each section uses .wk-wrap); a narrow page column would squeeze them.
           ? 'flex-1 outline-none'
-          : 'outline-none mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6'}>
+          : pathname === '/explore'
+            // Discover uses the header's width so the filter sidebar and a three-column results grid have room.
+            ? 'outline-none mx-auto w-full max-w-[1440px] flex-1 px-4 py-8 sm:px-6 lg:px-8 lg:py-12 xl:px-12'
+            : 'outline-none mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6'}>
           <Suspense fallback={<LoadingState />}>
             <Outlet />
           </Suspense>

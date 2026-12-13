@@ -62,7 +62,7 @@ export function ExplorePage() {
   const back = { from: `${location.pathname}${location.search}` }
 
   return (
-    <div className="flex flex-col gap-8 sm:gap-10">
+    <div className="flex flex-col gap-8 sm:gap-10 lg:gap-12">
       {/* Hero + search */}
       <section aria-labelledby="discover-h" className="flex flex-col gap-6">
         <div className="max-w-3xl">
@@ -109,7 +109,7 @@ export function ExplorePage() {
         </ul>
       </nav>
 
-      <div className="grid gap-8 lg:grid-cols-[264px_minmax(0,1fr)] xl:gap-10">
+      <div className="grid gap-8 lg:grid-cols-[248px_minmax(0,1fr)] xl:gap-10">
         <aside className="hidden lg:block">
           <div className="sticky top-24"><FilterSidebar draft={draft} onChange={setDraft} onApply={apply} dirty={dirty} active={active} /></div>
         </aside>
@@ -158,7 +158,7 @@ export function ExplorePage() {
           )}
           {rows.length > 0 && (
             <>
-              <ul className={`grid grid-cols-1 gap-5 sm:grid-cols-2 ${q.isPlaceholderData ? 'opacity-60' : ''}`}>
+              <ul className={`grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3 xl:gap-6 ${q.isPlaceholderData ? 'opacity-60' : ''}`}>
                 {rows.map((o) => <li key={o.id}><DiscoverCard o={o} now={now} photo={photos.get(o.id)} linkState={back} /></li>)}
               </ul>
               {totalPages > 1 && (
