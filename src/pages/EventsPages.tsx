@@ -73,25 +73,25 @@ export function EventsPage() {
             Discover events.<br />Connect with people.<br />Create impact.
           </h1>
           <p className="mt-4 max-w-xl text-[16px] leading-relaxed text-ink-700 sm:text-lg">Shifts and activities from approved organizations on Worldkin Roster. Open an event to see the details and register.</p>
-          <form role="search" key={`${f.q}|${f.cause}|${f.place}`} className="mt-6 grid gap-2 rounded-2xl border border-neutral-100 bg-white p-2 shadow-[0_1px_2px_rgba(20,26,34,0.04)] sm:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)_auto]"
+          <form role="search" key={`${f.q}|${f.cause}|${f.place}`} className="mt-6 grid gap-2 rounded-2xl border border-neutral-100 bg-white p-2 shadow-[0_1px_2px_rgba(20,26,34,0.04)] sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]"
             onSubmit={(e) => {
               e.preventDefault()
               const d = new FormData(e.currentTarget)
               apply({ ...f, q: String(d.get('q') ?? '').trim(), cause: (String(d.get('cause') ?? '') as EventFilters['cause']), place: String(d.get('place') ?? '') })
             }}>
-            <label className="relative block">
+            <label className="relative block sm:col-span-3">
               <span className="sr-only">Search events or organizations</span>
               <Icon name="search" size={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-500" />
-              <input name="q" type="search" defaultValue={f.q} placeholder="Event or organization" className={`${field} border-transparent pl-10`} />
+              <input name="q" type="search" defaultValue={f.q} placeholder="Event or organization" className={`${field} pl-10`} />
             </label>
             <label className="block"><span className="sr-only">Cause</span>
-              <select name="cause" defaultValue={f.cause} className={`${field} border-transparent sm:border-l-line`}>
+              <select name="cause" defaultValue={f.cause} className={field}>
                 <option value="">All causes</option>
                 {Constants.public.Enums.cause_category.map((c) => <option key={c} value={c}>{CAUSE_LABELS[c]}</option>)}
               </select>
             </label>
             <label className="block"><span className="sr-only">Location</span>
-              <select name="place" defaultValue={f.place} className={`${field} border-transparent`}>
+              <select name="place" defaultValue={f.place} className={field}>
                 <option value="">Anywhere</option>
                 {places.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
               </select>
