@@ -192,7 +192,7 @@ export function AppShell() {
         <main id="main" ref={mainRef} tabIndex={-1} className={pathname === '/'
           // The home page lays out its own full-width bands (each section uses .wk-wrap); a narrow page column would squeeze them.
           ? 'flex-1 outline-none'
-          : pathname === '/explore' || pathname === '/events' || pathname.startsWith('/media')
+          : pathname === '/explore' || pathname === '/events' || pathname.startsWith('/media') || pathname.startsWith('/organizations')
             // Discover and Events use the header's width so their grids and filters have room.
             ? 'outline-none mx-auto w-full max-w-[1440px] flex-1 px-4 py-8 sm:px-6 lg:px-8 lg:py-12 xl:px-12'
             : 'outline-none mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6'}>
