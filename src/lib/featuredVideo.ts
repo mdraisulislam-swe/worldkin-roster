@@ -43,3 +43,17 @@ export async function saveFeaturedVideo(id: string | null, fields: FeaturedVideo
   const row = { ...fields, kind: 'video', is_featured: true, status }
   unwrap(await (id ? table().update(row).eq('id', id) : table().insert(row)).select('id').single())
 }
+
+/** Published items for /media (RLS returns only published rows to the public). Stories always carry an image. */
+export type PublishedMedia = {
+  id: string; kind: 'video' | 'story'; title: string; description: string | null; youtube_id: string | null
+  thumbnail_url: string | null; link_url: string | null; is_featured: boolean
+}
+export async function listPublishedMedia(): Promise<PublishedMedia[]> {
+  const rows = unwrap(await table().select('id, kind, title, description, youtube_id, thumbnail_url, link_url, is_featured')
+    .eq('status', 'published').order('display_order', { ascending: true }).order('created_at', { ascending: false }).limit(48)) as PublishedMedia[] | null
+  // A video row is only kept with a valid YouTube id; a story only with a safe link.
+  return (rows ?? []).filter((r) => r.kind === 'video'
+    ? !!r.youtube_id && parseVideoUrl(youtubeUrl(r.youtube_id)).kind === 'youtube'
+    : !!r.thumbnail_url && (!r.link_url || isSafeLink(r.link_url)))
+}

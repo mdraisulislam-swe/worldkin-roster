@@ -11,22 +11,13 @@ vi.mock('../lib/platform', () => ({ searchOpportunities: vi.fn(async () => ({ ro
 vi.mock('../lib/events', () => ({ getUpcomingEvents: vi.fn(async () => []) }))
 vi.mock('../components/WorldMap', () => ({ WorldMap: ({ label }: { label: string }) => <div data-testid="map" aria-label={label} /> }))
 
-import { EmergencyPage, MapPage, MediaPage } from './MapPages'
+import { EmergencyPage, MapPage } from './MapPages'
 
 const render = (ui: ReactNode, path = '/') => renderToStaticMarkup(
   <QueryClientProvider client={new QueryClient()}><MemoryRouter initialEntries={[path]}>{ui}</MemoryRouter></QueryClientProvider>,
 )
 const member = (status: string, role = 'org_admin') => ({ org_id: 'o1', role, organization: { name: 'Org', slug: 'org', status } })
 
-describe('MediaPage', () => {
-  it('shows a real player shell with a content-required state, never a fake play button', () => {
-    const html = render(<MediaPage />)
-    expect(html.match(/Video not published yet/g)?.length).toBe(3)
-    expect(html).not.toContain('<iframe')
-    expect(html).not.toContain('Play video')
-    expect(html).toContain('Not available yet')
-  })
-})
 
 describe('EmergencyPage', () => {
   it('always states it is not an emergency service and is not switched on', () => {

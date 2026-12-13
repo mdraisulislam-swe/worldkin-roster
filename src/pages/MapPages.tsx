@@ -6,7 +6,6 @@ import { Alert, Button, Card, Checkbox, EmptyState, ErrorState, PageHeader, Sele
 import { Icon } from '../components/Icon'
 import { WorldMap } from '../components/WorldMap'
 import { KIND_STYLE, type MapPointKind } from '../lib/mapKinds'
-import { VideoPlayer } from '../components/VideoPlayer'
 import { COUNTRY_OPTIONS, COUNTRY_VIEW, WORLD_VIEW, countryName, isCountryCode, type LatLngZoom } from '../lib/geo'
 import { buildMapPoints } from '../lib/mapPoints'
 import { searchOpportunities, listOrganizations } from '../lib/platform'
@@ -16,7 +15,6 @@ import { fieldErrors } from '../lib/validation'
 import {
   CONTACT_METHODS, EMERGENCY_BACKEND_LIVE, EMERGENCY_CATEGORIES, NEXT_STATUS, STATUS_LABEL, URGENCY, emergencyRequestSchema, type EmergencyStatus,
 } from '../lib/emergency'
-import { VIDEOS } from '../lib/siteContent'
 
 const KINDS: [MapPointKind | 'all', string][] = [['all', 'All'], ['opp', 'Opportunities'], ['event', 'Events'], ['org', 'Organizations']]
 
@@ -260,31 +258,3 @@ export function EmergencyPage() {
 }
 
 /** A08/A09 — Stories & media: video section. Organization-uploaded media needs the media module (wk08). */
-export function MediaPage() {
-  const groups = [['platform', 'About the platform'], ['volunteer', 'For volunteers'], ['organization', 'For organizations']] as const
-  return (
-    <div className="flex min-w-0 flex-col gap-8">
-      <PageHeader title="Stories & media" subtitle="Videos about how Worldkin Roster works. Photos and stories from approved organizations will appear after moderation." />
-      {groups.map(([cat, title]) => {
-        const items = VIDEOS.filter((v) => v.category === cat)
-        return (
-          <section key={cat} aria-labelledby={`v-${cat}`}>
-            <h2 id={`v-${cat}`} className="mb-3 text-xl font-semibold">{title}</h2>
-            <div className="grid gap-6 lg:grid-cols-2">
-              {items.map((v) => (
-                <article key={v.id} className="flex flex-col gap-3">
-                  <VideoPlayer url={v.url} title={v.title} />
-                  <div><h3 className="font-semibold">{v.title}</h3><p className="text-sm text-ink-700">{v.description}</p></div>
-                </article>
-              ))}
-            </div>
-          </section>
-        )
-      })}
-      <Card>
-        <h2 className="flex items-center gap-2 font-semibold"><Icon name="layers" size={18} />Organization photos, videos and stories</h2>
-        <p className="mt-2 text-sm text-ink-700">Not available yet. Uploads by organizations need moderation, consent records and private storage (media module <em>wk08</em>, awaiting approval). Nothing is shown until then — no sample media is presented as real.</p>
-      </Card>
-    </div>
-  )
-}

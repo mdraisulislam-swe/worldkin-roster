@@ -39,7 +39,9 @@ const OrganizationsPage = page(() => import('../pages/OrganizationsPages'), 'Org
 const OrganizationProfilePage = page(() => import('../pages/OrganizationsPages'), 'OrganizationProfilePage')
 const MapPage = page(() => import('../pages/MapPages'), 'MapPage')
 const EmergencyPage = page(() => import('../pages/MapPages'), 'EmergencyPage')
-const MediaPage = page(() => import('../pages/MapPages'), 'MediaPage')
+const MediaPage = page(() => import('../pages/MediaPages'), 'MediaPage')
+const MediaDetailPage = page(() => import('../pages/MediaPages'), 'MediaDetailPage')
+const GalleryPage = page(() => import('../pages/MediaPages'), 'GalleryPage')
 const MyApplicationsPage = page(() => import('../pages/VolunteerPages'), 'MyApplicationsPage')
 const NotificationsPage = page(() => import('../pages/VolunteerPages'), 'NotificationsPage')
 const ComplaintsPage = page(() => import('../pages/VolunteerPages'), 'ComplaintsPage')
@@ -76,6 +78,8 @@ export const router = createBrowserRouter([
       { path: 'map', element: <MapPage /> },
       { path: 'emergency', element: <EmergencyPage /> },
       { path: 'media', element: <MediaPage /> },
+      { path: 'media/gallery', element: <GalleryPage /> },
+      { path: 'media/:id', element: <MediaDetailPage /> },
       { path: 'signin', element: <SignInPage /> },
       { path: 'signup', element: <SignUpPage /> },
       { path: 'auth/confirmed', element: <AuthConfirmedPage /> },
