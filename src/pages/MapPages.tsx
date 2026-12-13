@@ -324,7 +324,7 @@ export function MapPage() {
   }
   const height = stage === 'peek' ? 'h-[9.5rem]' : stage === 'half' ? 'h-[50%]' : 'h-[calc(100%-7.75rem)]'
   return (
-    <div className="relative h-[calc(100dvh-4rem)] min-h-[520px] overflow-hidden bg-[#E8EEEA] [&_.leaflet-top]:top-[7.25rem]">
+    <div className="relative h-[calc(100dvh-4rem)] min-h-[520px] overflow-hidden bg-[#E8EEEA] [&_.leaflet-top]:top-[7.25rem]!">
       <h1 className="sr-only">Map</h1>
       <div className="absolute inset-0">{map}</div>
       <div className="absolute inset-x-0 top-0 z-[700] space-y-2 p-3">
